@@ -138,6 +138,10 @@ await evaluate(`(async () => {
 await waitFor('.review', 420_000)
 result.reviewMs = Date.now() - t0
 result.cutoutOk = await evaluate(`!!document.querySelector('[aria-label="Refine cutout"]')`)
+// il tipo arriva dopo la revisione: quanto ci mette, e cosa propone
+for (let i = 0; i < 120 && (await evaluate(`!!document.querySelector('.chip.pending')`)); i++) await sleep(500)
+result.typeMs = Date.now() - t0
+result.typeGuess = await evaluate(`[...document.querySelectorAll('.review .chip')].map((c) => c.textContent).slice(2, 5).join(', ')`)
 result.error = await evaluate(`document.querySelector('.review .error')?.textContent ?? null`)
 result.stages = await evaluate(`Object.fromEntries(performance.getEntriesByType('measure')
   .filter((m) => m.name.startsWith('fitout:')).map((m) => [m.name.slice(7), Math.round(m.duration)]))`)

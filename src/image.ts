@@ -10,8 +10,21 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number)
   )
 }
 
+/**
+ * Foto con l'orientamento giusto (EXIF). Le WebView più vecchie (es. Android 13 non aggiornato) non conoscono
+ * 'from-image' e rifiutano l'opzione: lì l'orientamento EXIF lo applicano già da sole.
+ */
+export async function orientedBitmap(blob: Blob) {
+  try {
+    return await createImageBitmap(blob, { imageOrientation: 'from-image' })
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e
+    return createImageBitmap(blob)
+  }
+}
+
 async function resize(blob: Blob, max: number, type: string, quality?: number) {
-  const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' })
+  const bmp = await orientedBitmap(blob)
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bmp.width * scale)
@@ -21,8 +34,79 @@ async function resize(blob: Blob, max: number, type: string, quality?: number) {
   return canvasToBlob(canvas, type, quality)
 }
 
-/** Taglia i bordi trasparenti, così il capo è centrato e occupa tutta la fascia. */
-export async function trimTransparent(blob: Blob, maxStored = MAX_STORED) {
+/**
+ * Tiene solo i pezzi grandi del ritaglio: il capo, o le due scarpe di un paio. Via i pezzetti staccati
+ * che il modello lascia (braccialetti, cuffiette, l'angolo di un altro vestito). Modifica `data` sul posto.
+ * Lavora su una griglia di circa 256 celle per lato: costa pochi millisecondi anche a 1280 px.
+ */
+export function dropSmallPieces(data: Uint8ClampedArray, w: number, h: number, minShare = 0.08) {
+  const s = Math.max(1, Math.ceil(Math.max(w, h) / 256))
+  const gw = Math.ceil(w / s)
+  const gh = Math.ceil(h / s)
+  const solid = new Uint8Array(gw * gh)
+  for (let y = 0; y < h; y++) {
+    const row = ((y / s) | 0) * gw
+    for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 40) solid[row + ((x / s) | 0)] = 1
+  }
+  // componenti connesse (8 vicini) e la loro area
+  const label = new Int32Array(gw * gh)
+  const areas: number[] = [0]
+  const stack: number[] = []
+  for (let i = 0; i < solid.length; i++) {
+    if (!solid[i] || label[i]) continue
+    const id = areas.length
+    let area = 0
+    label[i] = id
+    stack.push(i)
+    while (stack.length) {
+      const c = stack.pop()!
+      area++
+      const cx = c % gw
+      const cy = (c / gw) | 0
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = cy + dy
+        if (ny < 0 || ny >= gh) continue
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = cx + dx
+          if (nx < 0 || nx >= gw) continue
+          const n = ny * gw + nx
+          if (solid[n] && !label[n]) {
+            label[n] = id
+            stack.push(n)
+          }
+        }
+      }
+    }
+    areas.push(area)
+  }
+  if (areas.length <= 2) return // un pezzo solo (o nessuno): niente da togliere
+  const max = Math.max(...areas)
+  const kept = areas.map((a) => a >= max * minShare)
+  if (kept.every((k, i) => i === 0 || k)) return
+  // le celle vicine a un pezzo tenuto restano (bordi sfumati); il resto diventa trasparente
+  const keep = new Uint8Array(gw * gh)
+  for (let i = 0; i < label.length; i++) {
+    if (!kept[label[i]] || !label[i]) continue
+    const cx = i % gw
+    const cy = (i / gw) | 0
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = cx + dx
+        const ny = cy + dy
+        if (nx >= 0 && nx < gw && ny >= 0 && ny < gh) keep[ny * gw + nx] = 1
+      }
+  }
+  for (let y = 0; y < h; y++) {
+    const row = ((y / s) | 0) * gw
+    for (let x = 0; x < w; x++) if (!keep[row + ((x / s) | 0)]) data[(y * w + x) * 4 + 3] = 0
+  }
+}
+
+/**
+ * Taglia i bordi trasparenti, così il capo è centrato e occupa tutta la fascia.
+ * `mainOnly`: toglie prima i pezzetti staccati (non dopo Refine: lì ha deciso lei cosa tenere).
+ */
+export async function trimTransparent(blob: Blob, maxStored = MAX_STORED, mainOnly = false) {
   const bmp = await createImageBitmap(blob)
   const { width: w, height: h } = bmp
   const src = document.createElement('canvas')
@@ -31,7 +115,12 @@ export async function trimTransparent(blob: Blob, maxStored = MAX_STORED) {
   const ctx = src.getContext('2d', { willReadFrequently: true })!
   ctx.drawImage(bmp, 0, 0)
   bmp.close()
-  const data = ctx.getImageData(0, 0, w, h).data
+  const img = ctx.getImageData(0, 0, w, h)
+  const data = img.data
+  if (mainOnly) {
+    dropSmallPieces(data, w, h)
+    ctx.putImageData(img, 0, 0)
+  }
 
   let top = h, left = w, right = -1, bottom = -1
   for (let y = 0; y < h; y++) {
@@ -164,7 +253,7 @@ export async function cutOutRaw(file: Blob, onStage: (s: Stage) => void) {
 /** Ritaglia il capo dalla foto e taglia i bordi vuoti. */
 export async function cutOut(file: Blob, onStage: (s: Stage) => void, maxStored = MAX_STORED) {
   const { raw } = await cutOutRaw(file, onStage)
-  return trimTransparent(raw, maxStored)
+  return trimTransparent(raw, maxStored, true)
 }
 
 const urls = new WeakMap<Blob, string>()

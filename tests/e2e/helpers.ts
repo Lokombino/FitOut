@@ -35,10 +35,10 @@ export async function openApp(page: Page) {
     sessionStorage.setItem('fitout.opened', '1')
   })
   await page.goto('/')
-  await expect(page.locator('.tabbar button')).toHaveCount(4)
+  await expect(page.locator('.tabbar button')).toHaveCount(5)
 }
 
-export const tab = (page: Page, label: 'Outfit' | 'Wardrobe' | 'Calendar' | 'Favorites') =>
+export const tab = (page: Page, label: 'Home' | 'Outfit' | 'Wardrobe' | 'Calendar' | 'Favorites') =>
   page.locator(`.tabbar button[aria-label="${label}"]`).click()
 
 /** Aggiunge un capo dalla galleria e restituisce i tempi (revisione pronta, tipo riconosciuto). */

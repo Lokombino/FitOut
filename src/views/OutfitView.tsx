@@ -1,11 +1,8 @@
 import { Heart, Palette, Plus, Shuffle } from 'lucide-react'
 import type { Category, Item } from '../db'
-import type { Forecast } from '../weather'
 import type { Mode } from '../App'
 import { SwipeBand } from '../components/SwipeBand'
-import { WeatherChip } from '../components/Weather'
-import { Hero } from '../components/Hero'
-import { blobUrl } from '../image'
+import { PageHead } from '../components/PageHead'
 
 export type Picks = Record<string, string | null>
 
@@ -18,68 +15,20 @@ interface Props {
   onSave: () => void
   onAdd: (categoryId: string) => void
   onOpenItem: (item: Item) => void
-  forecast: Forecast | null
-  onOpenWeather: () => void
   mode: Mode
   onMode: (m: Mode) => void
   onPalette: () => void
-  name: string
-  intro: boolean
-  introPaused: boolean
-  onIntroEnd: () => void
 }
 
 const I = { size: 20, strokeWidth: 1.75 }
 
 export function OutfitView(p: Props) {
   const total = p.categories.reduce((s, c) => s + (p.itemsByCategory.get(c.id)?.length ?? 0), 0)
-  // il primo capo scelto (dall'alto) va in copertina
-  let piece: { url: string; name: string } | undefined
-  for (const c of p.categories) {
-    const id = p.picks[c.id]
-    const it = id ? p.itemsByCategory.get(c.id)?.find((i) => i.id === id) : undefined
-    if (it) {
-      piece = { url: blobUrl(it.image), name: it.name }
-      break
-    }
-  }
 
   return (
     <section className="view outfit-view">
-      <Hero
-        name={p.name}
-        intro={p.intro}
-        paused={p.introPaused}
-        onIntroEnd={p.onIntroEnd}
-        piece={piece}
-        actions={
-          <>
-            <button className="icon-btn" onClick={p.onSave} disabled={total === 0} aria-label="Save outfit">
-              <Heart {...I} />
-            </button>
-            <button className="icon-btn dark" onClick={() => p.onAdd(p.categories[0]?.id)} aria-label="Add item">
-              <Plus {...I} />
-            </button>
-          </>
-        }
-        cta={
-          total === 0 ? null : (
-            <>
-              <button className="btn cta" onClick={p.onShuffle}>
-                <Shuffle size={17} strokeWidth={2} aria-hidden="true" /> Shuffle
-              </button>
-              <button className="link-btn" onClick={p.onPalette}>
-                <Palette size={16} strokeWidth={1.75} aria-hidden="true" /> Match colors
-              </button>
-            </>
-          )
-        }
-      />
-
-
-      <div className="home-row">
-        <WeatherChip forecast={p.forecast} onClick={p.onOpenWeather} />
-        <div className="segment mini">
+      <PageHead title="Outfit" sub="Swipe each row until it clicks">
+        <div className="segment">
           <button className={p.mode === 'armadio' ? 'active' : ''} onClick={() => p.onMode('armadio')}>
             Everyday
           </button>
@@ -87,7 +36,18 @@ export function OutfitView(p: Props) {
             Sport
           </button>
         </div>
-      </div>
+        <div className="page-head-actions">
+          <button className="icon-btn" onClick={p.onShuffle} disabled={total === 0} aria-label="Random outfit">
+            <Shuffle {...I} />
+          </button>
+          <button className="icon-btn" onClick={p.onPalette} disabled={total === 0} aria-label="Outfit from palette">
+            <Palette {...I} />
+          </button>
+          <button className="icon-btn dark" onClick={p.onSave} disabled={total === 0} aria-label="Save outfit">
+            <Heart {...I} />
+          </button>
+        </div>
+      </PageHead>
 
       {total === 0 ? (
         <div className="empty first">

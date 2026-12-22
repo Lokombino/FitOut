@@ -44,7 +44,7 @@ export async function processPhoto(file: Blob, section: Section, onLabel: (s: st
   try {
     full = await timed('cutout', () => cutOutRaw(corrected, (s: Stage) => onLabel(s.kind === 'download' ? `${s.percent}%` : 'Cutting out…')))
     const raw = full.raw
-    cutout = await timed('trim', () => trimTransparent(raw))
+    cutout = await timed('trim', () => trimTransparent(raw, undefined, true))
   } catch (e) {
     console.error(e)
   }

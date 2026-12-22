@@ -1,7 +1,6 @@
 import { UpdateBar } from './components/UpdateBar'
-import { Onboarding } from './components/Onboarding'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CalendarDays, Heart, LayoutGrid, Plus, Shirt } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { CalendarDays, Heart, House, LayoutGrid, Plus, Shirt } from 'lucide-react'
 import * as db from './db'
 import { sectionOf, type Category, type Item, type Look, type Outfit, type Plan, type Section } from './db'
 import { extractPalette, guessMetal } from './color'
@@ -9,24 +8,30 @@ import {
   cachedForecast, dayOf, fetchForecast, isoDate, isStale, locate, savedPlace, setPlace, type Forecast, type Place,
 } from './weather'
 import { OutfitView, type Picks } from './views/OutfitView'
+import { HomeView } from './views/HomeView'
 import { WardrobeView } from './views/WardrobeView'
-import { FavoritesView } from './views/FavoritesView'
-import { CalendarView } from './views/CalendarView'
-import { AddItemSheet, type NewItem } from './components/AddItemSheet'
-import { RunwayView } from './views/RunwayView'
+import type { NewItem } from './components/AddItemSheet'
 import { typeById } from './taxonomy'
 import type { Adjust } from './image'
-import { ItemSheet } from './components/ItemSheet'
-import { WeatherSheet } from './components/Weather'
-import { OutfitPicker, type Draft } from './components/Pickers'
-import { OutfitSheet } from './components/OutfitSheet'
-import { PaletteSheet } from './components/PaletteSheet'
-import { WishlistView } from './views/WishlistView'
+import type { Draft } from './components/Pickers'
 import { generateOutfit, jewelsFor } from './outfit'
 import { askNotifications, cancelDraftReminder, checkDrafts, REMINDER_TEXT, scheduleDraftReminder, sendReminder } from './wishlist'
 import type { WishItem } from './db'
 
-type Tab = 'outfit' | 'armadio' | 'calendario' | 'preferiti'
+// caricati solo quando servono: l'avvio legge meno codice
+const Onboarding = lazy(() => import('./components/Onboarding').then((m) => ({ default: m.Onboarding })))
+const FavoritesView = lazy(() => import('./views/FavoritesView').then((m) => ({ default: m.FavoritesView })))
+const CalendarView = lazy(() => import('./views/CalendarView').then((m) => ({ default: m.CalendarView })))
+const RunwayView = lazy(() => import('./views/RunwayView').then((m) => ({ default: m.RunwayView })))
+const WishlistView = lazy(() => import('./views/WishlistView').then((m) => ({ default: m.WishlistView })))
+const AddItemSheet = lazy(() => import('./components/AddItemSheet').then((m) => ({ default: m.AddItemSheet })))
+const ItemSheet = lazy(() => import('./components/ItemSheet').then((m) => ({ default: m.ItemSheet })))
+const WeatherSheet = lazy(() => import('./components/Weather').then((m) => ({ default: m.WeatherSheet })))
+const OutfitPicker = lazy(() => import('./components/Pickers').then((m) => ({ default: m.OutfitPicker })))
+const OutfitSheet = lazy(() => import('./components/OutfitSheet').then((m) => ({ default: m.OutfitSheet })))
+const PaletteSheet = lazy(() => import('./components/PaletteSheet').then((m) => ({ default: m.PaletteSheet })))
+
+type Tab = 'home' | 'outfit' | 'armadio' | 'calendario' | 'preferiti'
 const PICKS_KEY = 'fitout.picks'
 const MODE_KEY = 'fitout.mode'
 export type Mode = 'armadio' | 'sport'
@@ -62,7 +67,7 @@ export default function App() {
   const [favSeg, setFavSeg] = useState<'preferiti' | 'runway' | 'wishlist'>('preferiti')
   const [wishes, setWishes] = useState<WishItem[]>([])
   const [addingWish, setAddingWish] = useState(false)
-  const [tab, setTab] = useState<Tab>('outfit')
+  const [tab, setTab] = useState<Tab>('home')
   const [adding, setAdding] = useState<{ section: Section; categoryId?: string } | null>(null)
   const [openItemId, setOpenItemId] = useState<string | null>(null)
   const [sheet, setSheet] = useState<'weather' | 'palette' | null>(null)
@@ -71,12 +76,6 @@ export default function App() {
   const [forecast, setForecast] = useState<Forecast | null>(cachedForecast)
   const [weatherError, setWeatherError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  // apertura (il poster che diventa l'intestazione) una volta per avvio; presentazione solo al primo
-  const [opening, setOpening] = useState(() => !sessionStorage.getItem('fitout.opened'))
-  const endOpening = useCallback(() => {
-    sessionStorage.setItem('fitout.opened', '1')
-    setOpening(false)
-  }, [])
   const [onboarded, setOnboarded] = useState(() => !!localStorage.getItem('fitout.onboarded'))
   const [name, setName] = useState(() => localStorage.getItem('fitout.name') ?? '')
   const [picks, setPicks] = useState<Picks>(() => readJson(PICKS_KEY, {}))
@@ -181,6 +180,8 @@ export default function App() {
   const outfitsById = useMemo(() => new Map(outfits.map((o) => [o.id, o])), [outfits])
   const plansByDate = useMemo(() => new Map(plans.map((p) => [p.date, p])), [plans])
   const wardrobe = useMemo(() => wardrobeCats.flatMap((c) => itemsByCategory.get(c.id) ?? []), [wardrobeCats, itemsByCategory])
+  // in copertina: i capi da indossare, i più recenti prima
+  const homeItems = useMemo(() => [...wardrobe].sort((a, b) => b.createdAt - a.createdAt).slice(0, 40), [wardrobe])
   const jewelry = useMemo(() => jewelCats.flatMap((c) => itemsByCategory.get(c.id) ?? []), [jewelCats, itemsByCategory])
 
   // Le scelte effettive: un capo eliminato o mai scelto vale come "primo capo", null resta "nessuno".
@@ -411,8 +412,9 @@ export default function App() {
   )
 
   const TABS = [
-    ['outfit', Shirt, 'Outfit'],
+    ['home', House, 'Home'],
     ['armadio', LayoutGrid, 'Wardrobe'],
+    ['outfit', Shirt, 'Outfit'],
     ['calendario', CalendarDays, 'Calendar'],
     ['preferiti', Heart, 'Favorites'],
   ] as const
@@ -420,6 +422,17 @@ export default function App() {
   return (
     <div className="app">
       <main>
+        <Suspense fallback={null}>
+        {tab === 'home' && (
+          <HomeView
+            name={name}
+            items={homeItems}
+            forecast={forecast}
+            onOpenWeather={() => setSheet('weather')}
+            onOpenItem={(it) => setOpenItemId(it.id)}
+            onAdd={() => setAdding({ section: 'armadio' })}
+          />
+        )}
         {tab === 'outfit' && (
           <OutfitView
             categories={homeCats}
@@ -432,13 +445,7 @@ export default function App() {
             onSave={saveOutfit}
             onAdd={(cid) => setAdding({ section: mode, categoryId: cid })}
             onOpenItem={(it) => setOpenItemId(it.id)}
-            forecast={forecast}
-            onOpenWeather={() => setSheet('weather')}
             onPalette={() => setSheet('palette')}
-            name={name}
-            intro={opening}
-            introPaused={!onboarded}
-            onIntroEnd={endOpening}
           />
         )}
         {tab === 'armadio' && <WardrobeView key={wardSeg} {...sectionProps(wardSeg)} switcher={wardSwitcher} />}
@@ -508,6 +515,7 @@ export default function App() {
             }}
           />
         )}
+        </Suspense>
       </main>
 
       {tab === 'armadio' && bySection[wardSeg].length > 0 && (
@@ -518,11 +526,13 @@ export default function App() {
 
       <nav className="tabbar">
         {TABS.map(([id, Icon, label]) => (
-          <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)} aria-label={label}>
+          <button key={id} className={`${tab === id ? 'active' : ''}${id === 'outfit' ? ' center' : ''}`} onClick={() => setTab(id)} aria-label={label}>
             <Icon size={22} strokeWidth={tab === id ? 2 : 1.5} />
           </button>
         ))}
       </nav>
+
+      <Suspense fallback={null}>
 
       {adding && (
         <AddItemSheet
@@ -621,7 +631,9 @@ export default function App() {
         />
       )}
 
+      </Suspense>
       <UpdateBar />
+      <Suspense fallback={null}>
       {!onboarded && (
         <Onboarding
           onDone={(n) => {
@@ -632,6 +644,7 @@ export default function App() {
           }}
         />
       )}
+      </Suspense>
       {toast && (
         <div className="toast" role="status" aria-live="polite">
           {toast}

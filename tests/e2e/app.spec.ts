@@ -28,6 +28,8 @@ test('si apre veloce, in inglese, senza errori, isolata per il multi-thread', as
   await openApp(page)
   record(info, 'startup', Date.now() - t0, B.startup)
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true)
+  await expect(page.locator('.cover .ed-word')).toBeVisible()
+  await tab(page, 'Outfit')
   await expect(page.getByRole('button', { name: 'Everyday' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sport' })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')

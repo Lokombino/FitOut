@@ -24,7 +24,9 @@ Per ogni modifica all'interfaccia usa la skill `frontend-design` e controlla il 
 Direzione: moda editoriale (riferimenti della persona: AURA, Afterclash). Titoli in Bricolage Grotesque pesante e in
 maiuscolo (`--display`), una riga di contrappunto in Fraunces corsivo, Figtree per l'interfaccia.
 La copertina della home è l'elemento memorabile: il nome di lei gigante e il capo scelto ritagliato davanti, con ombra.
-Niente colore Pantone dell'anno, niente fascia che scorre, niente conteggio dei capi (tolti su richiesta). Le schede hanno intestazioni solo tipografiche (`PageHead`); i capi stanno su un
+Niente colore Pantone dell'anno, niente fascia che scorre, niente conteggio dei capi (tolti su richiesta).
+La home è solo la copertina: il nome fermo (non si muove mai) e davanti il carosello dei capi. Gli outfit si
+compongono nella scheda centrale Outfit (pulsante rialzato in mezzo alla barra), non in home. Le schede hanno intestazioni solo tipografiche (`PageHead`); i capi stanno su un
 fondo tinto col loro colore. Profondità con ombre morbide (`--e1`, `--e2`, `--lift`).
 Nano Banana (`npm run illustrate`, chiave in `~/.fitout-keys/gemini.txt`) costa soldi della persona:
 mai generare senza averle detto prima quante immagini e quanto costano. Le prove fatte sono in `design/nano-banana/`.
@@ -37,6 +39,10 @@ mai generare senza averle detto prima quante immagini e quanto costano. Le prove
   Nell'app Android lo stesso modello gira nativo con ONNX Runtime (`CutoutPlugin.java`, 4 thread, stessa pre/post-elaborazione
   della libreria): la WebView non ha il multi-thread WebAssembly e lì il modello impiegava ~56 s, nativo ~9 s (Redmi Note 13).
   Se aggiungi classi native che ONNX Runtime usa, servono le regole in `proguard-rules.pro`.
+  Anche il riconoscimento del tipo è nativo (`ClassifyPlugin.java`, Marqo-FashionSigLIP q8 da Hugging Face, SHA-256
+  controllato); se fallisce si torna a transformers.js nella WebView.
+- Le WebView vecchie (es. Android 13 dell'emulatore in CI) non conoscono `imageOrientation: 'from-image'`:
+  usa `orientedBitmap()` di `image.ts`, mai `createImageBitmap` con quell'opzione direttamente.
 - Niente service worker nell'app Android: dopo un aggiornamento dell'APK serviva il codice vecchio (lo registra solo il web).
 - Prova sul telefono collegato via USB: `FITOUT_WEBVIEW_DEBUG=1 npx cap sync android`, build release, `adb install -r`,
   poi `tests/android/webview.mjs` sulla WebView (il socket si inoltra come in `tests/android/run.sh`).

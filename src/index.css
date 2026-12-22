@@ -1459,3 +1459,84 @@ p { text-wrap: pretty; }
 .ed-piece { height: 58%; max-width: 46%; bottom: 26px; }
 .btn.cta { padding: 10px 16px; }
 .fav { background: var(--paper); }
+
+/* ================= home: copertina ferma, capi che scorrono davanti ================= */
+.cover {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--night);
+  background: radial-gradient(70% 55% at 50% 48%, #fbf5ea 0%, transparent 70%), var(--papaya);
+}
+.cover-top { position: relative; z-index: 3; display: flex; align-items: center; gap: 8px; padding: calc(10px + var(--safe-t)) 14px 0 20px; }
+.cover .chip-btn { background: transparent; }
+.cover .icon-btn.dark { background: var(--night); color: var(--papaya); box-shadow: none; }
+.cover .ed-kicker { z-index: 2; }
+/* la scritta non si muove: niente inclinazione, niente animazioni */
+.cover .ed-word { top: 40%; transform: translateY(-50%); animation: none; transition: none; }
+.cover-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(150px + var(--safe-t));
+  bottom: calc(var(--nav-h) + var(--safe-b) + 54px);
+  z-index: 1;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.cover-track::-webkit-scrollbar { display: none; }
+.cover-slide { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; padding: 0 16%; border: none; background: none; }
+.cover-slide img {
+  max-width: 100%;
+  max-height: 92%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 30px 26px rgba(31, 59, 45, 0.28)) drop-shadow(0 6px 8px rgba(31, 59, 45, 0.16));
+}
+.cover-add { position: absolute; left: 50%; top: 64%; transform: translateX(-50%); z-index: 2; }
+.cover-foot {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: calc(var(--nav-h) + var(--safe-b) + 14px);
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+.cover-name { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cover-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; }
+.cover-name small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cover .ed-date { position: static; flex: none; }
+
+/* barra: Outfit al centro, rialzato */
+.tabbar button.center {
+  flex: none;
+  align-self: center;
+  width: 56px;
+  height: 56px;
+  margin: -26px 4px 0;
+  border-radius: 50%;
+  background: var(--clay);
+  color: var(--paper);
+  box-shadow: var(--e2);
+}
+.tabbar button.center.active { color: var(--paper); }
+.tabbar button.center.active::after { display: none; }
+.outfit-view .page-head-top { display: flex; align-items: center; gap: 8px; }
+.cover-slide img { max-height: min(44dvh, 400px); max-width: 64%; }
+.cover-slide { padding: 0; align-items: center; }
+.cover-track { top: calc(120px + var(--safe-t)); }
+.cover .ed-word { top: 43%; }
+.cover-slide img { max-height: min(36dvh, 340px); max-width: 50%; }
+/* Fraunces si carica solo in corsivo: i pochi testi dritti passano al carattere dei titoli */
+.weather-temp { font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; }
+.color-name { font-style: italic; }
+.cover-slide img { max-height: min(50dvh, 460px); max-width: 68%; }

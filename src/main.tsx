@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/fraunces/full.css'
+import '@fontsource-variable/fraunces/soft-italic.css'
 import '@fontsource-variable/figtree'
 import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import './index.css'
