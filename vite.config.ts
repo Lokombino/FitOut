@@ -47,5 +47,9 @@ export default defineConfig({
       },
     }),
   ],
+  // come l'app Android: pagina cross-origin isolated, così il ritaglio usa tutti i core (anche in `vite preview` per i test)
+  preview: {
+    headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'credentialless' },
+  },
   optimizeDeps: { exclude: ['@imgly/background-removal'] },
 })

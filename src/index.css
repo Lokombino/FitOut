@@ -881,3 +881,37 @@ a.icon-btn { color: var(--ink); }
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
+
+/* ---------- armadio: card come wardrowbe (foto su grigio chiaro, nome, tipo, colore), squadrate ---------- */
+.card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  min-width: 0;
+}
+.card-photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: #ecedef;
+  padding: 14px;
+  overflow: hidden;
+}
+.card-photo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.card-info { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px 11px; }
+.card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.card-text b, .card-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-text b { font-size: 14px; font-weight: 600; }
+.card-text small { font-size: 12px; color: var(--muted); }
+.card-text b::first-letter { text-transform: uppercase; }
+.card-dot { flex-shrink: 0; width: 12px; height: 12px; margin-top: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.card.add { border-style: dashed; background: transparent; }
+.card.add .card-photo { background: transparent; color: var(--steel); }

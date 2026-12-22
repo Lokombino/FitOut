@@ -1,6 +1,6 @@
 /** Elaborazione foto: ridimensiona, ritaglia lo sfondo con l'AI (sul dispositivo), taglia i bordi vuoti. */
 
-const MAX_INPUT = 1600 // lato massimo della foto passata all'AI
+const MAX_INPUT = 1280 // lato massimo della foto passata all'AI (il modello lavora a 1024: di più rallenta senza migliorare)
 const MAX_STORED = 1000 // lato massimo dell'immagine salvata
 
 function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
@@ -122,8 +122,13 @@ async function unpad(blob: Blob, box: { x: number; y: number; w: number; h: numb
  * (allineati pixel per pixel: servono all'editor Refine per ripristinare le parti tolte per errore).
  */
 export async function cutOutRaw(file: Blob, onStage: (s: Stage) => void) {
+  const mark = (name: string, t: number) => performance.measure(`fitout:cutout.${name}`, { start: t, end: performance.now() })
+  let t = performance.now()
   const input = await resize(file, MAX_INPUT, 'image/jpeg', 0.92)
+  mark('resize', t)
+  t = performance.now()
   const { square, box } = await squarePad(input)
+  mark('squarePad', t)
   const { removeBackground } = await import('@imgly/background-removal')
   onStage({ kind: 'cutting' })
   onBgProgress = (key, current, total) => {
@@ -131,8 +136,13 @@ export async function cutOutRaw(file: Blob, onStage: (s: Stage) => void) {
     else if (key.startsWith('compute')) onStage({ kind: 'cutting' })
   }
   try {
+    t = performance.now()
     const out = await removeBackground(square, { ...BG_CONFIG, progress })
-    return { input, raw: await unpad(out, box) }
+    mark('model', t)
+    t = performance.now()
+    const raw = await unpad(out, box)
+    mark('unpad', t)
+    return { input, raw }
   } finally {
     onBgProgress = null
   }

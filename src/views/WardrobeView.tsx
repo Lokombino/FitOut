@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus } from 'lucide-react'
 import { typeById } from '../taxonomy'
+import { colorName } from '../color'
 import type { Category, Item, Section } from '../db'
 import { blobUrl } from '../image'
 import { Sheet } from '../components/Sheet'
@@ -81,15 +82,30 @@ export function WardrobeView(p: Props) {
                   </button>
                 </div>
               </div>
-              <div className="grid">
-                {items.map((it) => (
-                  <button key={it.id} className="tile checker" onClick={() => p.onOpenItem(it)}>
-                    <img src={blobUrl(it.image)} alt={it.name} />
-                    {p.section !== 'portagioie' && it.color && <span className="tile-dot" style={{ background: it.color }} />}
-                  </button>
-                ))}
-                <button className="tile add" onClick={() => p.onAdd(c.id)} aria-label={`Add to ${c.name}`}>
-                  <Plus size={22} strokeWidth={1.5} />
+              <div className="card-grid">
+                {items.map((it) => {
+                  const type = it.type ? typeById.get(it.type)?.label : undefined
+                  const title = it.name || type || c.name
+                  const sub = it.name ? (type ?? c.name) : it.color ? colorName(it.color) : ''
+                  return (
+                    <button key={it.id} className="card" onClick={() => p.onOpenItem(it)}>
+                      <span className="card-photo">
+                        <img src={blobUrl(it.image)} alt={title} />
+                      </span>
+                      <span className="card-info">
+                        <span className="card-text">
+                          <b>{title}</b>
+                          {sub && <small>{sub}</small>}
+                        </span>
+                        {it.color && <span className="card-dot" style={{ background: it.color }} />}
+                      </span>
+                    </button>
+                  )
+                })}
+                <button className="card add" onClick={() => p.onAdd(c.id)} aria-label={`Add to ${c.name}`}>
+                  <span className="card-photo">
+                    <Plus size={24} strokeWidth={1.5} />
+                  </span>
                 </button>
               </div>
             </div>
