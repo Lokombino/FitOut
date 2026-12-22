@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import type { Category, Item } from '../db'
 import { blobUrl } from '../image'
@@ -15,6 +15,12 @@ interface Props {
 
 const ANIM_MS = 220
 
+/** Capo appeso su un'asta: girando sulla gruccia mostra il fianco mentre scorre via (p = 0 al centro, ±1 ai lati). */
+function hang(p: number) {
+  const q = Math.max(-1.2, Math.min(1.2, p))
+  return `rotateY(${(-q * 48).toFixed(1)}deg) rotateZ(${(q * 3).toFixed(2)}deg) scale(${(1 - Math.abs(q) * 0.14).toFixed(3)})`
+}
+
 /** Una fascia orizzontale: swipe a sinistra/destra per cambiare capo. Dopo l'ultimo c'è "nessuno". */
 export function SwipeBand({ category, items, selectedId, onChange, onEmptyClick, onTap }: Props) {
   const options: (Item | null)[] = [...items, null]
@@ -27,6 +33,16 @@ export function SwipeBand({ category, items, selectedId, onChange, onEmptyClick,
   const start = useRef<{ x: number; y: number } | null>(null)
   const widthRef = useRef(1)
   const bandRef = useRef<HTMLDivElement>(null)
+  // larghezza della fascia: serve per sapere quanto è girato ogni capo durante lo swipe
+  const [width, setWidth] = useState(300)
+  const empty = items.length === 0
+  useEffect(() => {
+    const el = bandRef.current
+    if (!el) return
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width || 300))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [empty])
 
   const at = (i: number) => options[((i % n) + n) % n]
 
@@ -108,7 +124,12 @@ export function SwipeBand({ category, items, selectedId, onChange, onEmptyClick,
             }}
           >
             {opt ? (
-              <img src={blobUrl(opt.image)} alt={opt.name} draggable={false} />
+              <img
+                src={blobUrl(opt.image)}
+                alt={opt.name}
+                draggable={false}
+                style={{ transform: hang(offset + dx / width), transition: animating ? `transform ${ANIM_MS}ms ease-out` : 'none' }}
+              />
             ) : (
               <span className="band-none" />
             )}

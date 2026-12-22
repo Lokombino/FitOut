@@ -958,3 +958,9 @@ a.icon-btn { color: var(--ink); }
 .empty.first .btn { display: inline-flex; align-items: center; gap: 6px; }
 /* oggi selezionato: il rosso sul blu non si legge */
 .cal-day.sel.today .cal-num { color: var(--papaya); text-decoration: underline 2px var(--red); text-underline-offset: 4px; }
+
+/* 3D: le fasce sono un'asta, i capi girano sulla gruccia mentre scorrono */
+.band { perspective: 760px; perspective-origin: 50% 0; }
+.band-slot { transform-style: preserve-3d; }
+.band-slot img { transform-origin: 50% 0; backface-visibility: hidden; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .band-slot img { transform: none !important; } }
