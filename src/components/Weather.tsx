@@ -121,7 +121,7 @@ export function WeatherSheet({ forecast, error, onClose, onUseGps, onPickPlace }
       )}
 
       <form className="row" onSubmit={search}>
-        <input className="input" placeholder="City" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input" placeholder="City…" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="icon-btn" aria-label="Search">
           <Search size={18} strokeWidth={1.75} />
         </button>

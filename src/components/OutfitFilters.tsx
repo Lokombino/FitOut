@@ -27,7 +27,7 @@ export function OutfitFilters({ outfits, itemsById, value: f, onChange }: Props)
       <div className="search-row">
         <label className="search-box">
           <Search size={16} strokeWidth={1.75} />
-          <input placeholder="Search outfits" value={f.text} onChange={(e) => onChange({ ...f, text: e.target.value })} />
+          <input placeholder="Search outfits…" value={f.text} onChange={(e) => onChange({ ...f, text: e.target.value })} />
         </label>
         <button className={`icon-btn ${open || advanced ? 'dark' : ''}`} onClick={() => setOpen(!open)} aria-label="Filters">
           <SlidersHorizontal size={18} strokeWidth={1.75} />

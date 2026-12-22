@@ -964,3 +964,31 @@ a.icon-btn { color: var(--ink); }
 .band-slot { transform-style: preserve-3d; }
 .band-slot img { transform-origin: 50% 0; backface-visibility: hidden; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .band-slot img { transform: none !important; } }
+
+/* ---------- aggiornamento ---------- */
+.update-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(var(--nav-h) + var(--safe-b) + 10px);
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius);
+  background: var(--navy);
+  color: var(--papaya);
+}
+.update-bar span { flex: 1; min-width: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.update-bar .btn.primary { display: inline-flex; align-items: center; gap: 6px; background: var(--red); border-color: var(--red); color: #fff; padding: 8px 14px; }
+.update-bar .icon-btn { width: 36px; height: 36px; background: transparent; color: var(--papaya); }
+
+/* ---------- linee guida interfaccia (tocco, testo, pannelli) ---------- */
+button, a, input, select { touch-action: manipulation; }
+button:not(:disabled):active { transform: scale(0.97); }
+button { transition: transform 120ms ease-out; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+.sheet { overscroll-behavior: contain; }
+.band-arrow:not(:disabled):active { transform: translateY(-50%) scale(0.92); }

@@ -1,3 +1,4 @@
+import { UpdateBar } from './components/UpdateBar'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Heart, LayoutGrid, Plus, Shirt } from 'lucide-react'
 import * as db from './db'
@@ -226,7 +227,7 @@ export default function App() {
   async function saveOutfit() {
     const { isNew } = await ensureCurrentSaved()
     await reload()
-    setToast(isNew ? '♥' : 'Already saved')
+    setToast(isNew ? 'Saved to favorites' : 'Already in favorites')
   }
 
   const isJewelCat = (id: string) => jewelCats.some((c) => c.id === id)
@@ -628,7 +629,12 @@ export default function App() {
         />
       )}
 
-      {toast && <div className="toast">{toast}</div>}
+      <UpdateBar />
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      )}
     </div>
   )
 }
