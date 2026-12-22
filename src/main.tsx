@@ -1,10 +1,14 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/instrument-sans/standard.css'
+import '@fontsource-variable/fraunces/full.css'
+import '@fontsource-variable/figtree'
 import './index.css'
 import { Capacitor } from '@capacitor/core'
 import './back'
+import { startTilt } from './tilt'
 import App from './App.tsx'
+
+startTilt()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

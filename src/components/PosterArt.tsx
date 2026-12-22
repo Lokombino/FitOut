@@ -1,16 +1,18 @@
+import { useId } from 'react'
 import type { Forecast } from '../weather'
 
 /** Scene in stile poster (sole, luna, pioggia, nuvole, orbite, colline): disegnate qui, nessuna immagine esterna. */
 export type Scene = 'sun' | 'moon' | 'rain' | 'cloud' | 'orbit' | 'hills' | 'rail'
 
 const C = {
-  petrol: '#0e4a4f',
-  deep: '#0a3a3e',
-  night: '#14213d',
-  sun: '#f08a3e',
-  red: '#d2422f',
-  sage: '#6f9c98',
-  paper: '#efe9df',
+  petrol: '#6b4462', // prugna
+  deep: '#4a2f45',
+  night: '#2b2130', // melanzana
+  sun: '#c8a574', // champagne
+  red: '#a94b57', // palissandro
+  sage: '#8c9a87',
+  paper: '#f3f1ee', // porcellana
+  blush: '#ebd9d2',
 }
 
 /** Colore di fondo di ogni scena: l'intestazione lo continua sotto l'illustrazione. */
@@ -72,16 +74,29 @@ const STARS = Array.from({ length: 26 }, (_, i) => ({
 }))
 
 export function PosterArt({ scene, className = '' }: { scene: Scene; className?: string }) {
+  // ombre morbide sotto i soggetti: danno profondità alla scena
+  const id = `pa${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const lift = `url(#${id})`
   return (
     <svg className={`poster-art ${className}`} viewBox="0 0 400 300" preserveAspectRatio={`${ALIGN[scene]}YMid slice`} aria-hidden="true">
+      <defs>
+        <filter id={id} x="-30%" y="-30%" width="160%" height="170%">
+          <feDropShadow dx="0" dy="10" stdDeviation="9" floodColor="#140c16" floodOpacity="0.38" />
+        </filter>
+      </defs>
       {scene === 'sun' && (
         <>
           <rect width="400" height="300" fill={C.petrol} />
-          <circle className="pa-rise" cx="318" cy="128" r="70" fill={C.sun} />
-          {/* il sole che affonda nell'acqua: righe sempre più spesse */}
-          {Array.from({ length: 9 }, (_, i) => (
-            <rect key={i} x="0" y={140 + i * 15} width="400" height={2 + i * 1.5} fill={C.petrol} />
-          ))}
+          {/* il sole che affonda nell'acqua: righe sempre più spesse, tagliate con una maschera così l'ombra segue le fessure */}
+          <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="300">
+            <rect width="400" height="300" fill="#fff" />
+            {Array.from({ length: 9 }, (_, i) => (
+              <rect key={i} x="0" y={140 + i * 15} width="400" height={2 + i * 1.5} fill="#000" />
+            ))}
+          </mask>
+          <g className="pa-l2" filter={lift}>
+            <g mask={`url(#${id}m)`}><circle className="pa-rise" cx="318" cy="128" r="70" fill={C.sun} /></g>
+          </g>
         </>
       )}
       {scene === 'moon' && (
@@ -90,17 +105,19 @@ export function PosterArt({ scene, className = '' }: { scene: Scene; className?:
           {STARS.map((s, i) => (
             <circle key={i} className="pa-twinkle" style={{ animationDelay: `${(i % 7) * 0.3}s` }} cx={s.x} cy={s.y} r={s.r} fill={C.sage} />
           ))}
-          <g className="pa-rise">
-            <circle cx="318" cy="112" r="48" fill={C.paper} />
-            <circle cx="338" cy="96" r="46" fill={C.night} />
+          <g className="pa-l2">
+            <g className="pa-rise">
+              <circle cx="318" cy="112" r="48" fill={C.paper} filter={lift} />
+              <circle cx="338" cy="96" r="46" fill={C.night} />
+            </g>
           </g>
-          <path d="M0 250 Q100 214 200 246 T400 236 V300 H0 Z" fill={C.petrol} />
+          <path className="pa-l3" d="M0 250 Q100 214 200 246 T400 236 V300 H0 Z" fill={C.petrol} filter={lift} />
         </>
       )}
       {scene === 'rain' && (
         <>
           <rect width="400" height="300" fill={C.petrol} />
-          <circle className="pa-rise" cx="318" cy="118" r="62" fill={C.sage} opacity="0.55" />
+          <g className="pa-l2"><circle className="pa-rise" cx="318" cy="118" r="62" fill={C.sage} opacity="0.7" filter={lift} /></g>
           <g className="pa-rain" stroke={C.paper} strokeWidth="1.6" opacity="0.4" strokeLinecap="round">
             {Array.from({ length: 34 }, (_, i) => {
               const x = (i * 41) % 440 - 20
@@ -113,14 +130,16 @@ export function PosterArt({ scene, className = '' }: { scene: Scene; className?:
       {scene === 'cloud' && (
         <>
           <rect width="400" height="300" fill={C.petrol} />
-          <circle className="pa-rise" cx="318" cy="112" r="56" fill={C.sun} opacity="0.9" />
+          <g className="pa-l2"><circle className="pa-rise" cx="318" cy="112" r="56" fill={C.sun} filter={lift} /></g>
           {/* fila di mezzelune, come nuvole basse */}
+          <g className="pa-l3" filter={lift}>
           {Array.from({ length: 7 }, (_, i) => (
             <g key={i} className="pa-drift" style={{ animationDelay: `${i * 0.08}s` }}>
-              <circle cx={i * 66} cy="214" r="40" fill={i % 2 ? C.sage : C.deep} />
+              <circle cx={i * 66} cy="214" r="40" fill={i % 2 ? C.sage : C.blush} />
               <rect x={i * 66 - 41} y="214" width="82" height="42" fill={C.petrol} />
             </g>
           ))}
+          </g>
           <rect x="0" y="252" width="400" height="48" fill={C.deep} />
         </>
       )}
@@ -135,7 +154,7 @@ export function PosterArt({ scene, className = '' }: { scene: Scene; className?:
               </g>
             ))}
           </g>
-          <circle className="pa-rise" cx="120" cy="250" r="34" fill={C.red} />
+          <g className="pa-l2"><circle className="pa-rise" cx="120" cy="250" r="34" fill={C.red} filter={lift} /></g>
         </>
       )}
       {scene === 'rail' && (
@@ -144,10 +163,12 @@ export function PosterArt({ scene, className = '' }: { scene: Scene; className?:
           <circle cx="330" cy="250" r="120" fill={C.deep} />
           <g transform="translate(0 30)">
             <rect x="210" y="38" width="190" height="4" rx="2" fill={C.paper} />
-            <g className="pa-swing">
-              {RAIL.map((g) => (
-                <Garment key={g.x} {...g} />
-              ))}
+            <g className="pa-l2">
+              <g className="pa-swing" filter={lift}>
+                {RAIL.map((g) => (
+                  <Garment key={g.x} {...g} />
+                ))}
+              </g>
             </g>
           </g>
         </>
@@ -155,10 +176,10 @@ export function PosterArt({ scene, className = '' }: { scene: Scene; className?:
       {scene === 'hills' && (
         <>
           <rect width="400" height="300" fill={C.paper} />
-          <circle className="pa-rise" cx="270" cy="120" r="70" fill={C.red} />
-          <path className="pa-hill1" d="M0 190 Q90 130 190 182 T400 168 V300 H0 Z" fill={C.sun} />
-          <path className="pa-hill2" d="M0 226 Q120 176 230 222 T400 214 V300 H0 Z" fill={C.petrol} />
-          <path className="pa-hill3" d="M0 262 Q140 230 260 258 T400 252 V300 H0 Z" fill={C.night} />
+          <g className="pa-l2"><circle className="pa-rise" cx="270" cy="120" r="70" fill={C.red} filter={lift} /></g>
+          <path className="pa-hill1" filter={lift} d="M0 190 Q90 130 190 182 T400 168 V300 H0 Z" fill={C.sun} />
+          <path className="pa-hill2" filter={lift} d="M0 226 Q120 176 230 222 T400 214 V300 H0 Z" fill={C.petrol} />
+          <path className="pa-hill3" filter={lift} d="M0 262 Q140 230 260 258 T400 252 V300 H0 Z" fill={C.night} />
         </>
       )}
     </svg>

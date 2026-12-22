@@ -107,7 +107,7 @@ export function CalendarView({ plans, outfits, categories, itemsById, forecast, 
           <h3 className="day-title">{selected === today ? 'Today' : LONG.format(new Date(selected + 'T12:00'))}</h3>
           {weather && (
             <>
-              <DayLine d={weather} label=" " />
+              <DayLine d={weather} label="Forecast" />
               <Alerts d={weather} />
             </>
           )}
