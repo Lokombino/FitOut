@@ -549,17 +549,7 @@ main { flex: 1; min-height: 0; min-width: 0; display: flex; }
 .preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
 .working { display: flex; flex-direction: column; align-items: center; padding: 40px 0; text-align: center; }
-.working p { margin: 4px 0; color: var(--muted); }
-.spinner {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius);
-  border: 3px solid var(--steel-soft);
-  border-top-color: var(--red);
-  border-radius: 50%;
-  animation: spin 0.9s linear infinite;
-  margin-bottom: 14px;
-}
+.working > p { margin: 4px 0; color: var(--muted); }
 
 .toast {
   position: absolute;
@@ -576,7 +566,6 @@ main { flex: 1; min-height: 0; min-width: 0; display: flex; }
   animation: fade 0.2s ease-out;
 }
 
-@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { transform: translateY(40px); opacity: 0.6; } }
 
@@ -659,7 +648,6 @@ main { flex: 1; min-height: 0; min-width: 0; display: flex; }
 }
 .quick-wait img { opacity: 0.4; }
 .quick-error { box-shadow: inset 0 0 0 2px var(--red); }
-.spinner.sm { width: 14px; height: 14px; border-width: 2px; margin: 0; }
 
 select.chip { appearance: none; -webkit-appearance: none; font: inherit; font-size: 14px; color: var(--ink); }
 select.chip.active { color: var(--papaya); }
@@ -1541,39 +1529,44 @@ p { text-wrap: pretty; }
 .color-name { font-style: italic; }
 .cover-slide img { max-height: min(50dvh, 460px); max-width: 68%; }
 
-/* revisione immediata: la foto c'è già, una luce passa sopra finché il ritaglio non è pronto */
-.preview.scanning { overflow: hidden; }
-.preview.scanning img { filter: saturate(0.85); }
-.preview.scanning::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 40%;
-  background: linear-gradient(180deg, transparent, rgba(251, 247, 239, 0.65), transparent);
-  transform: translateY(-100%);
-  will-change: transform;
-  /* solo transform: la anima la GPU, il thread principale resta libero per il ritaglio */
-  animation: scan 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-  pointer-events: none;
-}
-.scan-label {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  z-index: 1;
-  margin: 0;
-  padding: 6px 12px;
-  border-radius: 999px;
-  transform: translateX(-50%);
-  background: var(--night);
-  color: var(--papaya);
-  font-size: 12px;
+/* barra di caricamento (LoadBar): la foto c'è già, la barra dice quanto manca al ritaglio */
+.loadbar { width: 100%; }
+.loadbar-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  color: var(--night);
+  font-size: 13px;
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
-@keyframes scan { to { transform: translateY(250%); } }
-@media (prefers-reduced-motion: reduce) { .preview.scanning::after { animation: none; transform: none; height: 100%; opacity: 0.4; } }
+.loadbar-pct { font-variant-numeric: tabular-nums; color: var(--muted); }
+.loadbar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(31, 59, 45, 0.14);
+  overflow: hidden;
+}
+.loadbar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--clay);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+.working .loadbar { max-width: 280px; }
+.preview .loadbar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  z-index: 1;
+  width: auto;
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  background: rgba(251, 247, 239, 0.94);
+  box-shadow: var(--e1);
+}
+.preview.scanning img { filter: saturate(0.85); }

@@ -36,7 +36,7 @@ async function timed<T>(name: string, f: () => Promise<T>): Promise<T> {
 /**
  * `onOriginal` arriva subito (in meno di mezzo secondo): la revisione si apre con la foto mentre il ritaglio lavora.
  */
-export async function processPhoto(file: Blob, section: Section, onLabel: (s: string) => void, onOriginal?: (original: Blob) => void) {
+export async function processPhoto(file: Blob, section: Section, onLabel: (s: string, percent?: number) => void, onOriginal?: (original: Blob) => void) {
   // luce e bilanciamento del bianco si correggono sulla foto intera: lo sfondo fa da riferimento,
   // così un capo scuro resta scuro (sul solo ritaglio non si capirebbe se è scuro o sottoesposto).
   // Una sola decodifica della foto (≤1280 px): da lì l'originale da salvare e la copia corretta per il ritaglio.
@@ -56,7 +56,7 @@ export async function processPhoto(file: Blob, section: Section, onLabel: (s: st
   let cutout: Blob | null = null
   let full: { input: Blob; raw: Blob } | null = null
   try {
-    const r = await timed('cutout', () => cutOutRaw(corrected, (s: Stage) => onLabel(s.kind === 'download' ? `${s.percent}%` : 'Cutting out…')))
+    const r = await timed('cutout', () => cutOutRaw(corrected, (s: Stage) => (s.kind === 'download' ? onLabel('Downloading the cutout model', s.percent) : onLabel('Cutting out…'))))
     cutout = await timed('trim', () => trimCanvas(r.canvas, undefined, true))
     // il PNG intero (per Refine) dopo il ritaglio finito
     full = { input: r.input, raw: await timed('rawEncode', () => canvasToBlob(r.canvas, 'image/png')) }

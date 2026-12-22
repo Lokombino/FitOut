@@ -3,6 +3,7 @@ import { Camera, Image, SlidersHorizontal, Wand2 } from 'lucide-react'
 import { typeSection, type Section } from '../db'
 import { applyAdjust, blobUrl, NO_ADJUST, trimTransparent, type Adjust } from '../image'
 import { processPhoto, warmUp } from '../pipeline'
+import { expectedMs, LoadBar, rememberMs } from './LoadBar'
 import { RefineSheet } from './RefineSheet'
 import { TYPES, typeById } from '../taxonomy'
 import { Sheet } from './Sheet'
@@ -20,7 +21,7 @@ export interface NewItem {
 
 type Step =
   | { step: 'pick'; error?: string }
-  | { step: 'working'; label: string }
+  | { step: 'working'; label: string; percent?: number }
   | {
       step: 'review'
       original: Blob
@@ -32,8 +33,8 @@ type Step =
       /** null = il riconoscimento sta ancora lavorando */
       guesses: string[] | null
       error?: string
-      /** il ritaglio sta ancora lavorando: la foto è già sullo schermo, con questa scritta */
-      pending?: string
+      /** il ritaglio sta ancora lavorando: la foto è già sullo schermo, con la barra */
+      pending?: { label: string; percent?: number }
     }
 
 interface Props {
@@ -65,22 +66,30 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
     const me = ++run.current
     typeTouched.current = false
     setTypeId(null)
-    setState({ step: 'working', label: '' })
+    setState({ step: 'working', label: 'Opening photo…' })
+    // durata dalla foto sullo schermo al ritaglio pronto: la impara per far avanzare la barra (senza i download)
+    let shownAt = 0
+    let downloaded = false
     try {
       const r = await processPhoto(
         file,
         section,
-        (label) => {
+        (label, percent) => {
           if (me !== run.current) return
-          setState((st) => (st.step === 'review' && st.pending ? { ...st, pending: label || 'Cutting out…' } : st.step === 'review' ? st : { step: 'working', label }))
+          if (percent != null) downloaded = true
+          setState((st) =>
+            st.step === 'review' ? (st.pending ? { ...st, pending: { label, percent } } : st) : { step: 'working', label, percent },
+          )
         },
         (original) => {
           if (me !== run.current) return
+          shownAt = performance.now()
           // la revisione si apre subito con la foto: lei può già scrivere il nome
-          setState({ step: 'review', original, cutout: null, adjusted: null, adjust: null, full: null, guesses: null, pending: 'Cutting out…' })
+          setState({ step: 'review', original, cutout: null, adjusted: null, adjust: null, full: null, guesses: null, pending: { label: 'Cutting out…' } })
         },
       )
       if (me !== run.current) return
+      if (r.cutout && shownAt && !downloaded) rememberMs('cutout', performance.now() - shownAt)
       setUseCutout(!!r.cutout)
       setState({
         step: 'review',
@@ -151,8 +160,7 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
 
       {state.step === 'working' && (
         <div className="working">
-          <div className="spinner" />
-          <p>{state.label}</p>
+          <LoadBar label={state.label} percent={state.percent} expectMs={600} />
         </div>
       )}
 
@@ -160,11 +168,7 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
         <div className={`review${state.pending ? '' : ' ready'}`}>
           <div className={`preview checker${state.pending ? ' scanning' : ''}`}>
             <img src={blobUrl(shown)} alt="" />
-            {state.pending && (
-              <p className="scan-label" role="status">
-                {state.pending}
-              </p>
-            )}
+            {state.pending && <LoadBar label={state.pending.label} percent={state.pending.percent} expectMs={expectedMs('cutout', 8000)} />}
             {useCutout && state.cutout && (
               <div className="preview-actions">
                 {state.full && (

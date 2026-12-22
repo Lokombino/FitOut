@@ -81,8 +81,8 @@ async function waitFor(selector, timeoutMs) {
     // l'app è tornata alla scelta della foto con un errore: inutile aspettare
     const err = await evaluate(`document.querySelector('.pick .error')?.textContent ?? null`)
     if (err) throw new Error(`l'app ha rifiutato la foto: ${err} (errori: ${consoleErrors.join(' | ') || 'nessuno'})`)
-    // fase in corso (es. "Cutting out…", "37%"), per capire dove si ferma
-    const label = await evaluate(`document.querySelector('.working p')?.textContent ?? null`)
+    // fase in corso (es. "Cutting out…", "Downloading the cutout model37%"), per capire dove si ferma
+    const label = await evaluate(`document.querySelector('.loadbar')?.textContent ?? null`)
     if (label !== lastLabel) console.log(`[${Math.round((Date.now() - t0) / 1000)}s] ${label}`)
     lastLabel = label
     await sleep(1000)

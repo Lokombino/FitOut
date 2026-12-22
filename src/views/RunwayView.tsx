@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Camera, Image, Sparkles, Trash2 } from 'lucide-react'
 import { newId, type Look } from '../db'
 import { autoCorrectCanvas, blobUrl, cutOut, loadPhoto } from '../image'
+import { expectedMs, LoadBar, rememberMs } from '../components/LoadBar'
 import { isoDate } from '../weather'
 import { Sheet } from '../components/Sheet'
 import { ConfirmButton } from '../components/ConfirmButton'
@@ -19,12 +20,12 @@ interface Props {
 }
 
 /** Prepara una foto del Runway: colori sistemati in automatico, poi ritaglio della persona. */
-async function prepareLook(file: Blob, onLabel: (s: string) => void) {
+async function prepareLook(file: Blob, onLabel: (s: string, percent?: number) => void) {
   onLabel('Fixing colors…')
   // una sola decodifica: la correzione e il ritaglio lavorano sullo stesso canvas
   const photo = await loadPhoto(file)
   autoCorrectCanvas(photo)
-  return cutOut(photo, (s) => onLabel(s.kind === 'download' ? `${s.percent}%` : 'Cutting out…'), 1400)
+  return cutOut(photo, (s) => (s.kind === 'download' ? onLabel('Downloading the cutout model', s.percent) : onLabel('Cutting out…')), 1400)
 }
 
 export function RunwayView({ looks, switcher, onSave, onDelete }: Props) {
@@ -79,7 +80,7 @@ export function RunwayView({ looks, switcher, onSave, onDelete }: Props) {
 }
 
 export function AddLookSheet({ onClose, onSave }: { onClose: () => void; onSave: (l: Look) => Promise<void> }) {
-  const [label, setLabel] = useState<string | null>(null)
+  const [label, setLabel] = useState<{ label: string; percent?: number } | null>(null)
   const [result, setResult] = useState<Blob | null>(null)
   const [error, setError] = useState(false)
   const [date, setDate] = useState(isoDate())
@@ -89,9 +90,16 @@ export function AddLookSheet({ onClose, onSave }: { onClose: () => void; onSave:
   async function handle(file?: File) {
     if (!file) return
     setError(false)
-    setLabel('')
+    setLabel({ label: 'Opening photo…' })
+    const t = performance.now()
+    let downloaded = false
     try {
-      setResult(await prepareLook(file, setLabel))
+      const look = await prepareLook(file, (label, percent) => {
+        if (percent != null) downloaded = true
+        setLabel({ label, percent })
+      })
+      if (!downloaded) rememberMs('look', performance.now() - t)
+      setResult(look)
     } catch (e) {
       console.error(e)
       setError(true)
@@ -105,8 +113,7 @@ export function AddLookSheet({ onClose, onSave }: { onClose: () => void; onSave:
       <input ref={galRef} type="file" accept="image/*" hidden onChange={(e) => handle(e.target.files?.[0])} />
       {label !== null ? (
         <div className="working">
-          <div className="spinner" />
-          <p>{label}</p>
+          <LoadBar label={label.label} percent={label.percent} expectMs={expectedMs('look', 9000)} />
         </div>
       ) : result ? (
         <>
