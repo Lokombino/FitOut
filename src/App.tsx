@@ -1,5 +1,5 @@
 import { UpdateBar } from './components/UpdateBar'
-import { Opening } from './components/Opening'
+import { Onboarding } from './components/Onboarding'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Heart, LayoutGrid, Plus, Shirt } from 'lucide-react'
 import * as db from './db'
@@ -74,12 +74,14 @@ export default function App() {
   const [forecast, setForecast] = useState<Forecast | null>(cachedForecast)
   const [weatherError, setWeatherError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  // apertura una volta per avvio
+  // apertura (il poster che diventa l'intestazione) una volta per avvio; presentazione solo al primo
   const [opening, setOpening] = useState(() => !sessionStorage.getItem('fitout.opened'))
   const endOpening = useCallback(() => {
     sessionStorage.setItem('fitout.opened', '1')
     setOpening(false)
   }, [])
+  const [onboarded, setOnboarded] = useState(() => !!localStorage.getItem('fitout.onboarded'))
+  const [name, setName] = useState(() => localStorage.getItem('fitout.name') ?? '')
   const [picks, setPicks] = useState<Picks>(() => readJson(PICKS_KEY, {}))
   const [mode, setMode] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) === 'sport' ? 'sport' : 'armadio'))
   const [wardSeg, setWardSeg] = useState<Section>(mode)
@@ -440,6 +442,10 @@ export default function App() {
             forecast={forecast}
             onOpenWeather={() => setSheet('weather')}
             onPalette={() => setSheet('palette')}
+            name={name}
+            intro={opening}
+            introPaused={!onboarded}
+            onIntroEnd={endOpening}
           />
         )}
         {tab === 'armadio' && <WardrobeView key={wardSeg} {...sectionProps(wardSeg)} switcher={wardSwitcher} />}
@@ -637,7 +643,16 @@ export default function App() {
       )}
 
       <UpdateBar />
-      {opening && <Opening onDone={endOpening} />}
+      {!onboarded && (
+        <Onboarding
+          onDone={(n) => {
+            localStorage.setItem('fitout.onboarded', '1')
+            if (n) localStorage.setItem('fitout.name', n)
+            setName(n)
+            setOnboarded(true)
+          }}
+        />
+      )}
       {toast && (
         <div className="toast" role="status" aria-live="polite">
           {toast}

@@ -5,6 +5,8 @@ import type { Forecast } from '../weather'
 import type { Mode } from '../App'
 import { SwipeBand } from '../components/SwipeBand'
 import { WeatherChip } from '../components/Weather'
+import { Hero } from '../components/Hero'
+import { sceneFor } from '../components/PosterArt'
 
 export type Picks = Record<string, string | null>
 
@@ -24,6 +26,10 @@ interface Props {
   mode: Mode
   onMode: (m: Mode) => void
   onPalette: () => void
+  name: string
+  intro: boolean
+  introPaused: boolean
+  onIntroEnd: () => void
 }
 
 const I = { size: 20, strokeWidth: 1.75 }
@@ -33,23 +39,29 @@ export function OutfitView(p: Props) {
 
   return (
     <section className="view outfit-view">
-      <header className="topbar">
-        <h1 className="logo">FitOut</h1>
-        <div className="topbar-actions">
-          <button className="icon-btn" onClick={p.onShuffle} disabled={total === 0} aria-label="Random outfit">
-            <Shuffle {...I} />
-          </button>
-          <button className="icon-btn" onClick={p.onPalette} disabled={total === 0} aria-label="Outfit from palette">
-            <Palette {...I} />
-          </button>
-          <button className="icon-btn accent" onClick={p.onSave} disabled={total === 0} aria-label="Save outfit">
-            <Heart {...I} />
-          </button>
-          <button className="icon-btn dark" onClick={() => p.onAdd(p.categories[0]?.id)} aria-label="Add item">
-            <Plus {...I} />
-          </button>
-        </div>
-      </header>
+      <Hero
+        scene={sceneFor(p.forecast)}
+        name={p.name}
+        intro={p.intro}
+        paused={p.introPaused}
+        onIntroEnd={p.onIntroEnd}
+        actions={
+          <>
+            <button className="icon-btn" onClick={p.onShuffle} disabled={total === 0} aria-label="Random outfit">
+              <Shuffle {...I} />
+            </button>
+            <button className="icon-btn" onClick={p.onPalette} disabled={total === 0} aria-label="Outfit from palette">
+              <Palette {...I} />
+            </button>
+            <button className="icon-btn accent" onClick={p.onSave} disabled={total === 0} aria-label="Save outfit">
+              <Heart {...I} />
+            </button>
+            <button className="icon-btn dark" onClick={() => p.onAdd(p.categories[0]?.id)} aria-label="Add item">
+              <Plus {...I} />
+            </button>
+          </>
+        }
+      />
 
       <div className="home-row">
         <WeatherChip forecast={p.forecast} onClick={p.onOpenWeather} />

@@ -20,7 +20,7 @@ function Strip({ colors }: { colors: string[] }) {
 }
 
 export function PaletteSheet({ yearColor, onPick, onClose }: Props) {
-  const [custom, setCustom] = useState<string[]>(['#003049', '#fdf0d5'])
+  const [custom, setCustom] = useState<string[]>(['#0e4a4f', '#efe9df'])
   const list = [
     ...(yearColor ? [{ name: yearColor.name, colors: [yearColor.hex, '#f7f6f2', '#1f2a44'] }] : []),
     ...PALETTES,
@@ -60,7 +60,7 @@ export function PaletteSheet({ yearColor, onPick, onClose }: Props) {
           </label>
         ))}
         {custom.length < 4 && (
-          <button className="custom-swatch add" onClick={() => setCustom([...custom, '#c1121f'])} aria-label="Add color">
+          <button className="custom-swatch add" onClick={() => setCustom([...custom, '#d2422f'])} aria-label="Add color">
             <Plus size={18} strokeWidth={1.5} />
           </button>
         )}

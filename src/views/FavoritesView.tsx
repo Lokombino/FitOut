@@ -4,6 +4,7 @@ import type { Category, Item, Outfit } from '../db'
 import { Collage } from '../components/Collage'
 import { OutfitFilters } from '../components/OutfitFilters'
 import { matches, NO_FILTER } from '../outfitSearch'
+import { PageHead } from '../components/PageHead'
 
 interface Props {
   outfits: Outfit[]
@@ -19,7 +20,9 @@ export function FavoritesView({ outfits, categories, itemsById, onOpen, onPlan, 
   const shown = outfits.filter((o) => matches(o, filter, itemsById, categories))
   return (
     <section className="view">
-      <header className="topbar">{switcher}</header>
+      <PageHead scene="sun" title="Looks" sub={outfits.length === 1 ? '1 saved look' : `${outfits.length} saved looks`}>
+        {switcher}
+      </PageHead>
       <div className="scroll">
         {outfits.length === 0 ? (
           <div className="empty">

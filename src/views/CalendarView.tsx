@@ -5,6 +5,7 @@ import { blobUrl } from '../image'
 import { dayOf, hasAlert, isoDate, type Forecast } from '../weather'
 import { Collage } from '../components/Collage'
 import { SkyIcon, Alerts, DayLine } from '../components/Weather'
+import { PageHead } from '../components/PageHead'
 
 interface Props {
   plans: Map<string, Plan>
@@ -50,9 +51,8 @@ export function CalendarView({ plans, outfits, categories, itemsById, forecast, 
 
   return (
     <section className="view">
-      <header className="topbar">
-        <h1 className="title">{MONTH.format(month)}</h1>
-        <div className="topbar-actions">
+      <PageHead scene="cloud" title={MONTH.format(month)} sub="Plan a look for any day">
+        <div className="page-head-actions">
           <button className="icon-btn" onClick={() => shift(-1)} aria-label="Previous month">
             <ChevronLeft size={20} strokeWidth={1.75} />
           </button>
@@ -60,7 +60,7 @@ export function CalendarView({ plans, outfits, categories, itemsById, forecast, 
             <ChevronRight size={20} strokeWidth={1.75} />
           </button>
         </div>
-      </header>
+      </PageHead>
 
       <div className="scroll">
         {pending && (

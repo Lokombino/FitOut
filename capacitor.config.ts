@@ -6,12 +6,12 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   android: {
     // blu come lo splash e le ante della schermata di apertura
-    backgroundColor: '#003049',
+    backgroundColor: '#0E4A4F',
     // ispezione via USB solo nelle build locali di prova (FITOUT_WEBVIEW_DEBUG=1), mai nelle release della CI
     webContentsDebuggingEnabled: process.env.FITOUT_WEBVIEW_DEBUG === '1',
   },
   plugins: {
-    LocalNotifications: { iconColor: '#C1121F' },
+    LocalNotifications: { iconColor: '#D2422F' },
   },
 }
 

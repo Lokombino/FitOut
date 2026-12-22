@@ -8,6 +8,7 @@ import { daysLeft } from '../wishlist'
 import { Sheet } from '../components/Sheet'
 import { Thumbs } from '../components/ColorAdvice'
 import { ConfirmButton } from '../components/ConfirmButton'
+import { PageHead } from '../components/PageHead'
 
 
 const SHOPS = [
@@ -37,14 +38,14 @@ export function WishlistView({ wishes, wardrobe, switcher, onAdd, onUpdate, onDe
 
   return (
     <section className="view">
-      <header className="topbar">
+      <PageHead scene="hills" title="Wishlist" sub="Wait two weeks before you buy">
         {switcher}
-        <div className="topbar-actions">
+        <div className="page-head-actions">
           <button className="icon-btn dark" onClick={onAdd} aria-label="Add">
             <Plus size={20} strokeWidth={1.75} />
           </button>
         </div>
-      </header>
+      </PageHead>
       <div className="scroll">
         <form className="search-row" onSubmit={(e) => e.preventDefault()}>
           <Search size={16} strokeWidth={1.75} />

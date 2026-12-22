@@ -74,7 +74,7 @@ test('Refine: gomma, annulla, fatto', async () => {
 test('armadio: Everyday / Sport / Jewelry', async () => {
   await tab(page, 'Wardrobe')
   for (const [seg, cat] of [['Sport', 'Tops'], ['Jewelry', 'Necklaces'], ['Everyday', 'Tops']]) {
-    await page.locator('.topbar .segment button', { hasText: seg }).click()
+    await page.locator('.page-head .segment button', { hasText: seg }).click()
     await expect(page.locator('.cat-head h3', { hasText: cat })).toBeVisible()
   }
 })
@@ -97,5 +97,5 @@ test('calendario e preferiti si aprono', async () => {
   await tab(page, 'Calendar')
   await expect(page.locator('.day-title')).toHaveText('Today')
   await tab(page, 'Favorites')
-  for (const s of ['Runway', 'Wishlist', 'Favorites']) await page.locator('.topbar .segment button', { hasText: s }).click()
+  for (const s of ['Runway', 'Wishlist', 'Favorites']) await page.locator('.page-head .segment button', { hasText: s }).click()
 })

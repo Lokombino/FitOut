@@ -6,6 +6,8 @@ import type { Category, Item, Section } from '../db'
 import { blobUrl } from '../image'
 import { Sheet } from '../components/Sheet'
 import { ConfirmButton } from '../components/ConfirmButton'
+import { PageHead } from '../components/PageHead'
+import type { Scene } from '../components/PosterArt'
 
 interface Props {
   section: Section
@@ -27,6 +29,14 @@ const PLACEHOLDER: Record<Section, string> = {
   portagioie: 'e.g. Watches, Brooches, Hair clips',
 }
 
+const TITLE: Record<Section, string> = { armadio: 'Wardrobe', sport: 'Sport', portagioie: 'Jewelry' }
+const SCENE: Record<Section, Scene> = { armadio: 'rail', sport: 'orbit', portagioie: 'moon' }
+
+function pieces(categories: Category[], items: Map<string, Item[]>) {
+  const n = categories.reduce((s, c) => s + (items.get(c.id)?.length ?? 0), 0)
+  return n === 1 ? '1 piece' : `${n} pieces`
+}
+
 export function WardrobeView(p: Props) {
   const [editCat, setEditCat] = useState<Category | null>(null)
   const [newCat, setNewCat] = useState<string | null>(null)
@@ -40,9 +50,9 @@ export function WardrobeView(p: Props) {
 
   return (
     <section className="view wardrobe-view">
-      <header className="topbar">
+      <PageHead scene={SCENE[p.section]} title={TITLE[p.section]} sub={pieces(p.categories, p.itemsByCategory)}>
         {p.switcher}
-      </header>
+      </PageHead>
 
       <div className="scroll">
         {typeCounts.size > 1 && (

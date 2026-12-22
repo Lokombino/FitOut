@@ -5,6 +5,7 @@ import { autoCorrectPhoto, blobUrl, cutOut } from '../image'
 import { isoDate } from '../weather'
 import { Sheet } from '../components/Sheet'
 import { ConfirmButton } from '../components/ConfirmButton'
+import { PageHead } from '../components/PageHead'
 
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 const LONG = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -30,14 +31,14 @@ export function RunwayView({ looks, switcher, onSave, onDelete }: Props) {
 
   return (
     <section className="view">
-      <header className="topbar">
+      <PageHead scene="orbit" title="Runway" sub="Photos of you wearing them">
         {switcher}
-        <div className="topbar-actions">
+        <div className="page-head-actions">
           <button className="icon-btn dark" onClick={() => setAdding(true)} aria-label="New look">
             <Camera size={20} strokeWidth={1.75} />
           </button>
         </div>
-      </header>
+      </PageHead>
       <div className="scroll">
         {looks.length === 0 ? (
           <div className="empty">

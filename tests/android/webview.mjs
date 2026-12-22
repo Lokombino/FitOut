@@ -82,6 +82,8 @@ async function waitFor(selector, timeoutMs) {
     lastLabel = label
     await sleep(1000)
   }
+  // cosa c'era sullo schermo, per capire dove si è fermato
+  console.log('schermo:', await evaluate(`(document.querySelector('.sheet') ?? document.body).innerText.slice(0, 600)`))
   throw new Error(`timeout aspettando ${selector}`)
 }
 

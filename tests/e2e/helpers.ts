@@ -29,6 +29,11 @@ export function watchErrors(page: Page) {
 }
 
 export async function openApp(page: Page) {
+  // presentazione e apertura si vedono al primo avvio: nei test si salta
+  await page.addInitScript(() => {
+    localStorage.setItem('fitout.onboarded', '1')
+    sessionStorage.setItem('fitout.opened', '1')
+  })
   await page.goto('/')
   await expect(page.locator('.tabbar button')).toHaveCount(4)
 }
