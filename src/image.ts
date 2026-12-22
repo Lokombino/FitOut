@@ -57,6 +57,142 @@ export function hardenAlpha(d: Uint8ClampedArray, lo = 24, hi = 128) {
   for (let i = 3; i < d.length; i += 4) d[i] = lut[d[i]]
 }
 
+// tolleranza della bacchetta automatica, per canale: provata sulle foto di prova, 32 lasciava il panno accanto alle
+// scarpe, 64 cominciava a mangiare i leggings bianchi
+const WAND_TOL = 48
+
+/**
+ * Pulizia della maschera dopo l'AI: bacchetta magica dal fondo (toglie velature, riempie i buchi nel capo), poi maschera
+ * netta. `d`: RGBA del ritaglio; `photo`: RGBA della foto della stessa misura, se in `d` i colori sotto il trasparente
+ * non ci sono (il ritaglio della libreria nel browser). Modifica l'alfa di `d` sul posto.
+ */
+export function refineMask(d: Uint8ClampedArray, w: number, h: number, photo?: Uint8ClampedArray) {
+  const t = performance.now()
+  let buf = d
+  if (photo) {
+    buf = new Uint8ClampedArray(photo)
+    for (let i = 3; i < d.length; i += 4) buf[i] = d[i]
+  }
+  wandBackground(buf, w, h)
+  if (photo) for (let i = 3; i < d.length; i += 4) d[i] = buf[i]
+  hardenAlpha(d)
+  performance.measure('fitout:cutout.wand', { start: t, end: performance.now() })
+}
+
+/**
+ * Bacchetta magica automatica, con l'algoritmo di alkasm/magicwand (MIT): come se lei toccasse il fondo lungo i bordi
+ * della foto. Semi: i pixel del bordo che l'AI dà per fondo (alfa < 128). Riempimento a "intervallo fisso": ogni pixel
+ * si confronta col colore del suo seme sul bordo (non col vicino), stessa tolleranza su R, G, B, 4 vicini. Così prende
+ * solo ciò che ha il colore del fondo vero e toglie le velature che l'AI lasciava (il panno sotto le scarpe).
+ * Non entra mai nei pixel di cui l'AI è sicura (alfa ≥ 200) né in `guard` pixel attorno: un capo dello stesso colore
+ * del fondo (scarpe bianche sul bianco) resta intero, col suo bordo morbido.
+ * `d`: RGBA con i colori della foto anche dove è trasparente. Modifica l'alfa sul posto; torna i pixel tolti.
+ */
+export function wandBackground(d: Uint8ClampedArray, w: number, h: number, tol = WAND_TOL, guard = 2) {
+  const n = w * h
+  // fascia protetta: pixel sicuri dilatati di `guard` (max separabile, righe poi colonne)
+  const rows = new Uint8Array(n)
+  for (let y = 0; y < h; y++) {
+    const o = y * w
+    let last = -1e9
+    for (let x = 0; x < w; x++) { if (d[(o + x) * 4 + 3] >= 200) last = x; if (x - last <= guard) rows[o + x] = 1 }
+    last = 1e9
+    for (let x = w - 1; x >= 0; x--) { if (d[(o + x) * 4 + 3] >= 200) last = x; if (last - x <= guard) rows[o + x] = 1 }
+  }
+  const blocked = new Uint8Array(n)
+  for (let x = 0; x < w; x++) {
+    let last = -1e9
+    for (let y = 0; y < h; y++) { if (rows[y * w + x]) last = y; if (y - last <= guard) blocked[y * w + x] = 1 }
+    last = 1e9
+    for (let y = h - 1; y >= 0; y--) { if (rows[y * w + x]) last = y; if (last - y <= guard) blocked[y * w + x] = 1 }
+  }
+  const seed = new Int32Array(n).fill(-1)
+  const queue = new Int32Array(n)
+  let head = 0, tail = 0
+  const plant = (i: number) => {
+    if (seed[i] >= 0 || blocked[i] || d[i * 4 + 3] >= 128) return
+    seed[i] = i
+    queue[tail++] = i
+  }
+  for (let x = 0; x < w; x++) { plant(x); plant((h - 1) * w + x) }
+  for (let y = 0; y < h; y++) { plant(y * w); plant(y * w + w - 1) }
+  // colori del fondo vero (i semi sul bordo), in una griglia 32×32×32: servono per riconoscere i buchi "di fondo"
+  const bgColor = new Uint8Array(32 * 32 * 32)
+  for (let k = 0; k < tail; k++) {
+    const q = queue[k] * 4
+    bgColor[((d[q] >> 3) << 10) | ((d[q + 1] >> 3) << 5) | (d[q + 2] >> 3)] = 1
+  }
+  let removed = 0
+  while (head < tail) {
+    const i = queue[head++]
+    const q = i * 4
+    if (d[q + 3] > 0) { d[q + 3] = 0; removed++ }
+    const s = seed[i] * 4
+    const x = i % w
+    for (let k = 0; k < 4; k++) {
+      const j = k === 0 ? (x > 0 ? i - 1 : -1) : k === 1 ? (x < w - 1 ? i + 1 : -1) : k === 2 ? i - w : i + w
+      if (j < 0 || j >= n || seed[j] >= 0 || blocked[j]) continue
+      const p = j * 4
+      if (Math.abs(d[p] - d[s]) > tol || Math.abs(d[p + 1] - d[s + 1]) > tol || Math.abs(d[p + 2] - d[s + 2]) > tol) continue
+      seed[j] = seed[i]
+      queue[tail++] = j
+    }
+  }
+  const restored = fillHoles(d, w, h, seed, bgColor, tol)
+  return { removed, restored }
+}
+
+/**
+ * Buchi nel capo: zone che l'AI ha tolto (alfa < 128) ma chiuse dentro il capo, cioè che non toccano né il bordo
+ * della foto né il fondo trovato dalla bacchetta (`reached`). Se hanno il colore del fondo (entro `tol` da un colore
+ * dei semi) sono fondo vero (il dentro del manico di una borsa) e restano vuote; altrimenti sono pezzi di capo che
+ * l'AI ha perso e tornano pieni. Un'ombra accanto al capo tocca il fondo, quindi non viene mai riempita.
+ */
+function fillHoles(d: Uint8ClampedArray, w: number, h: number, reached: Int32Array, bgColor: Uint8Array, tol: number) {
+  const n = w * h
+  // colori "di fondo" allargati della tolleranza (in celle da 8 livelli)
+  const r = Math.ceil(tol / 8)
+  const near = new Uint8Array(32 * 32 * 32)
+  for (let c = 0; c < bgColor.length; c++) {
+    if (!bgColor[c]) continue
+    const R = c >> 10, G = (c >> 5) & 31, B = c & 31
+    for (let a = Math.max(0, R - r); a <= Math.min(31, R + r); a++)
+      for (let b = Math.max(0, G - r); b <= Math.min(31, G + r); b++)
+        for (let e = Math.max(0, B - r); e <= Math.min(31, B + r); e++) near[(a << 10) | (b << 5) | e] = 1
+  }
+  const comp = new Int32Array(n).fill(-1)
+  const stack = new Int32Array(n)
+  const members: number[] = []
+  let restored = 0
+  for (let start = 0; start < n; start++) {
+    if (comp[start] >= 0 || reached[start] >= 0 || d[start * 4 + 3] >= 128) continue
+    let sp = 0, open = false, bgLike = 0
+    members.length = 0
+    stack[sp++] = start
+    comp[start] = start
+    while (sp > 0) {
+      const i = stack[--sp]
+      members.push(i)
+      const x = i % w, y = (i - x) / w
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) open = true
+      const q = i * 4
+      if (near[((d[q] >> 3) << 10) | ((d[q + 1] >> 3) << 5) | (d[q + 2] >> 3)]) bgLike++
+      for (let k = 0; k < 4; k++) {
+        const j = k === 0 ? (x > 0 ? i - 1 : -1) : k === 1 ? (x < w - 1 ? i + 1 : -1) : k === 2 ? i - w : i + w
+        if (j < 0 || j >= n || comp[j] >= 0) continue
+        if (reached[j] >= 0) { open = true; continue }
+        if (d[j * 4 + 3] >= 128) continue
+        comp[j] = start
+        stack[sp++] = j
+      }
+    }
+    if (open || bgLike > members.length * 0.5) continue
+    for (const i of members) d[i * 4 + 3] = 255
+    restored += members.length
+  }
+  return restored
+}
+
 /**
  * Tiene solo i pezzi grandi del ritaglio: il capo, o le due scarpe di un paio. Via i pezzetti staccati
  * che il modello lascia (braccialetti, cuffiette, l'angolo di un altro vestito). Modifica `data` sul posto.
@@ -263,9 +399,19 @@ export async function cutOutRaw(file: Blob | HTMLCanvasElement, onStage: (s: Sta
     t = performance.now()
     const canvas = await unpad(out, box)
     if (harden) {
+      const { width: w, height: h } = canvas
       const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-      const img = ctx.getImageData(0, 0, canvas.width, canvas.height)
-      hardenAlpha(img.data)
+      const img = ctx.getImageData(0, 0, w, h)
+      const pc = document.createElement('canvas')
+      pc.width = w
+      pc.height = h
+      const pctx = pc.getContext('2d', { willReadFrequently: true })!
+      if (file instanceof Blob) {
+        const pb = await createImageBitmap(input)
+        pctx.drawImage(pb, 0, 0, w, h)
+        pb.close()
+      } else pctx.drawImage(file, 0, 0, w, h)
+      refineMask(img.data, w, h, pctx.getImageData(0, 0, w, h).data)
       ctx.putImageData(img, 0, 0)
     }
     mark('unpad', t)
@@ -324,7 +470,7 @@ async function cutOutNative(file: Blob | HTMLCanvasElement, onStage: (s: Stage) 
   const d = img.data
   // il plugin mette la maschera nel canale alfa (la foto è opaca)
   for (let i = 3; i < d.length; i += 4) d[i] = alpha[i]
-  if (harden) hardenAlpha(d)
+  if (harden) refineMask(d, w, h)
   const out = document.createElement('canvas')
   out.width = w
   out.height = h

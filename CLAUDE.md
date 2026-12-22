@@ -45,9 +45,13 @@ mai generare senza averle detto prima quante immagini e quanto costano. Le prove
   Usa `canvasToBlob()` di `image.ts` (codifica sincrona) e, nel ritaglio, passa canvas tra i passaggi invece di PNG.
   Varianti del modello misurate sul telefono (`Cutout.bench`, opzione `model`): quint8 ~7 s, fp16 ~6,4 s, fp32 ~6,2 s;
   si resta su quint8 (44 MB contro 88/176).
-- Dopo l'AI la maschera si rende netta (`hardenAlpha`: <24 trasparente, ≥128 pieno): l'AI lasciava capi
-  semitrasparenti e velature di fondo. Non per il Runway (persone: i capelli). Provata e scartata una bacchetta
-  automatica dal fondo: si mangiava i capi su cui l'AI era incerta (leggings).
+- Dopo l'AI, `refineMask` (non per il Runway: persone, capelli):
+  1. bacchetta magica automatica alla magicwand (`wandBackground`): semi sul bordo della foto dove l'AI vede fondo,
+     intervallo fisso rispetto al colore del seme, tolleranza 48 per canale, mai dentro i pixel sicuri (alfa ≥ 200).
+     Toglie le velature di fondo; i buchi chiusi nel capo che non hanno il colore del fondo tornano pieni.
+     Tolleranza provata: 32 lasciava il panno accanto alle scarpe, 64 mangiava i leggings bianchi.
+     Non usare come semi i pixel trasparenti accanto al capo (provato: hanno il colore del capo e se lo mangiano).
+  2. maschera netta (`hardenAlpha`: <24 trasparente, ≥128 pieno): l'AI lasciava capi semitrasparenti.
 - La bacchetta di Refine segue alkasm/magicwand (MIT): intervallo fisso rispetto al seme, tolleranza per canale,
   4 vicini, modi Remove/Add.
 - Griglie, fasce e collage mostrano `thumb` (WebP ≤600 px, `thumbUrl()`); va rifatta quando cambia l'immagine
