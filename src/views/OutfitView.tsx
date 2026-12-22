@@ -7,6 +7,7 @@ import { SwipeBand } from '../components/SwipeBand'
 import { WeatherChip } from '../components/Weather'
 import { Hero } from '../components/Hero'
 import { sceneFor } from '../components/PosterArt'
+import { blobUrl } from '../image'
 
 export type Picks = Record<string, string | null>
 
@@ -36,6 +37,16 @@ const I = { size: 20, strokeWidth: 1.75 }
 
 export function OutfitView(p: Props) {
   const total = p.categories.reduce((s, c) => s + (p.itemsByCategory.get(c.id)?.length ?? 0), 0)
+  // il primo capo scelto (dall'alto) va in copertina
+  let piece: { url: string; name: string } | undefined
+  for (const c of p.categories) {
+    const id = p.picks[c.id]
+    const it = id ? p.itemsByCategory.get(c.id)?.find((i) => i.id === id) : undefined
+    if (it) {
+      piece = { url: blobUrl(it.image), name: it.name }
+      break
+    }
+  }
 
   return (
     <section className="view outfit-view">
@@ -45,6 +56,7 @@ export function OutfitView(p: Props) {
         intro={p.intro}
         paused={p.introPaused}
         onIntroEnd={p.onIntroEnd}
+        piece={piece}
         actions={
           <>
             <button className="icon-btn" onClick={p.onShuffle} disabled={total === 0} aria-label="Random outfit">

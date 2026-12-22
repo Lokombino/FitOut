@@ -21,14 +21,17 @@ La release (APK firmato) parte solo se entrambi passano.
 ## Design
 
 Per ogni modifica all'interfaccia usa la skill `frontend-design` e controlla il risultato con screenshot.
-Tipografia: una sola famiglia, Instrument Sans (asse di larghezza): stretta (`font-stretch: 75%`, peso 650) per logo,
-titoli e cartellini, normale per il testo. Niente serif, niente etichette in maiuscolo, niente elenchi uniti da " · ".
-L'elemento memorabile è il cartellino blu con il foro sulle fasce della home: il resto resta sobrio.
+Sistema "atelier": Fraunces Variable morbida (`--serif`, `'SOFT' 100`) per titoli e tessere, Figtree per l'interfaccia.
+Niente etichette in maiuscolo, niente elenchi uniti da " · ".
+L'elemento memorabile è la copertina della home: il nome di lei gigante e il capo scelto ritagliato davanti, con ombra.
+Profondità con ombre morbide color melanzana (`--e1`, `--e2`, `--lift` per i capi). Le intestazioni delle schede usano
+le illustrazioni in `src/assets/art/<scena>.webp` (generate con `npm run illustrate`, Nano Banana, chiave in
+`~/.fitout-keys/gemini.txt`); se manca un file resta la scena SVG di `PosterArt.tsx`.
 
 ## Scelte da rispettare
 
-- Pulsanti e fogli smussati; griglie dell'armadio squadrate (card con foto su grigio chiaro, nome, tipo, pallino colore). Niente ombre, icone lucide monocromatiche, niente emoji.
-- Palette: #780000, #C1121F, #FDF0D5, #003049, #669BBC.
+- Pulsanti, fogli e card smussati (card con foto, nome, tipo, pallino colore); icone lucide monocromatiche, niente emoji.
+- Palette: porcellana #F3F1EE, melanzana #2B2130, prugna #6B4462, champagne #C8A574, cipria #EBD9D2, salvia #8C9A87, palissandro #A94B57.
 - Ritaglio: @imgly/background-removal, `isnet_quint8`, foto in un quadrato, input max 1280 px, niente Web Worker/WebGPU (nella build fallivano).
   Nell'app Android lo stesso modello gira nativo con ONNX Runtime (`CutoutPlugin.java`, 4 thread, stessa pre/post-elaborazione
   della libreria): la WebView non ha il multi-thread WebAssembly e lì il modello impiegava ~56 s, nativo ~9 s (Redmi Note 13).

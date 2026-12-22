@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { artFor } from '../art'
 import { PosterArt, SCENE_BG, type Scene } from './PosterArt'
 
 const HOLD_MS = 1300 // poster a tutto schermo con il nome dell'app
@@ -20,10 +21,12 @@ interface Props {
   paused: boolean
   onIntroEnd: () => void
   actions: ReactNode
+  /** il capo scelto ora: se c'è, l'intestazione diventa una copertina (nome gigante, capo davanti) */
+  piece?: { url: string; name: string }
 }
 
 /** Intestazione poster della home: la scena del giorno, il saluto per nome, le azioni. */
-export function Hero({ scene, name, intro, paused, onIntroEnd, actions }: Props) {
+export function Hero({ scene, name, intro, paused, onIntroEnd, actions, piece }: Props) {
   const [full, setFull] = useState(intro)
 
   useEffect(() => {
@@ -37,9 +40,31 @@ export function Hero({ scene, name, intro, paused, onIntroEnd, actions }: Props)
     }
   }, [intro, paused, onIntroEnd])
 
+  if (piece) {
+    const word = name || 'FitOut'
+    return (
+      <header className={`hero editorial${full ? ' full' : ''}`} onPointerDown={() => full && !paused && setFull(false)}>
+        <div className="hero-top">
+          <p className="ed-hello">{name ? 'Hey,' : 'Hey there.'}</p>
+          {actions}
+        </div>
+        {/* la parola sta dietro, il capo davanti la copre: come una copertina */}
+        <div className="ed-word" aria-hidden="true" style={{ fontSize: `calc(min(100vw, 520px) * ${(2.15 / Math.max(5, word.length)).toFixed(3)})` }}>
+          {word}
+        </div>
+        <img key={piece.url} className="ed-piece" src={piece.url} alt="" />
+        <div className="ed-foot">
+          <h1 className="visually-hidden">{name ? `Hey, ${name}.` : 'Hey there.'}</h1>
+          <span>{DAY.format(new Date())}</span>
+          <span className="ed-name">{piece.name}</span>
+        </div>
+      </header>
+    )
+  }
+
   return (
     <header className={`hero${full ? ' full' : ''}`} style={{ background: SCENE_BG[scene] }} onPointerDown={() => full && !paused && setFull(false)}>
-      <PosterArt scene={scene} className={full ? 'animate' : ''} />
+      {artFor(scene) ? <img className="poster-art poster-img" src={artFor(scene)} alt="" /> : <PosterArt scene={scene} className={full ? 'animate' : ''} />}
       <div className="hero-top">{actions}</div>
       <div className="hero-word" aria-hidden="true">
         <span>FitOut</span>
