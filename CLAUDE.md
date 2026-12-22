@@ -14,8 +14,16 @@ In locale: `CHROMIUM_PATH=/usr/bin/chromium npm run check`.
 - Nessun errore in console né eccezione: i test falliscono anche per quelli.
 
 La CI (`.github/workflows/ci.yml`) ripete il check, poi prova l'APK su un emulatore Android collegandosi alla WebView
-(`tests/android/`): la pagina deve essere cross-origin isolated (multi-thread per il ritaglio) e il ritaglio deve riuscire.
+(`tests/android/`): il ritaglio deve riuscire; `android.json` dice se la WebView ha il multi-thread WebAssembly
+(`wasmThreads`; la WebView può ignorare COOP, quindi senza thread è solo un avviso).
 La release (APK firmato) parte solo se entrambi passano.
+
+## Design
+
+Per ogni modifica all'interfaccia usa la skill `frontend-design` e controlla il risultato con screenshot.
+Tipografia: una sola famiglia, Instrument Sans (asse di larghezza): stretta (`font-stretch: 75%`, peso 650) per logo,
+titoli e cartellini, normale per il testo. Niente serif, niente etichette in maiuscolo, niente elenchi uniti da " · ".
+L'elemento memorabile è il cartellino blu con il foro sulle fasce della home: il resto resta sobrio.
 
 ## Scelte da rispettare
 

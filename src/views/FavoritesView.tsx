@@ -38,7 +38,7 @@ export function FavoritesView({ outfits, categories, itemsById, onOpen, onPlan, 
                   <div key={o.id} className="fav-wrap">
                     <button className="fav" onClick={() => onOpen(o)}>
                       <Collage outfit={o} categories={categories} itemsById={itemsById} />
-                      {o.tags && o.tags.length > 0 && <span className="fav-tags">{o.tags.join(' · ')}</span>}
+                      {o.tags && o.tags.length > 0 && <span className="fav-tags">{o.tags.join(', ')}</span>}
                     </button>
                     <button className="fav-badge" onClick={() => onPlan(o)} aria-label="Plan">
                       <CalendarPlus size={15} strokeWidth={1.75} />

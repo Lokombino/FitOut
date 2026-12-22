@@ -34,9 +34,7 @@ export function OutfitView(p: Props) {
   return (
     <section className="view outfit-view">
       <header className="topbar">
-        <h1 className="logo">
-          Fit<span>Out</span>
-        </h1>
+        <h1 className="logo">FitOut</h1>
         <div className="topbar-actions">
           <button className="icon-btn" onClick={p.onShuffle} disabled={total === 0} aria-label="Random outfit">
             <Shuffle {...I} />
@@ -72,9 +70,11 @@ export function OutfitView(p: Props) {
       </div>
 
       {total === 0 ? (
-        <div className="empty">
-          <button className="plan-add big" onClick={() => p.onAdd(p.categories[0]?.id)} aria-label="Add your first item">
-            <Plus size={28} strokeWidth={1.5} />
+        <div className="empty first">
+          <h2>{p.mode === 'sport' ? 'No sport pieces yet' : 'Start with one piece'}</h2>
+          <p>Photograph a top, jeans or shoes on any background. FitOut cuts it out for you.</p>
+          <button className="btn primary" onClick={() => p.onAdd(p.categories[0]?.id)}>
+            <Plus size={18} strokeWidth={1.75} /> Add a piece
           </button>
         </div>
       ) : (
