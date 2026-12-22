@@ -1,4 +1,5 @@
 /** Elaborazione foto: ridimensiona, ritaglia lo sfondo con l'AI (sul dispositivo), taglia i bordi vuoti. */
+import { hasNativeCutout, removeBackgroundNative, warmUpNative } from './nativeCutout'
 
 const MAX_INPUT = 1280 // lato massimo della foto passata all'AI (il modello lavora a 1024: di più rallenta senza migliorare)
 const MAX_STORED = 1000 // lato massimo dell'immagine salvata
@@ -87,6 +88,7 @@ const progress: Progress = (k, c, t) => onBgProgress?.(k, c, t)
 
 /** Carica in anticipo il modello di ritaglio, così il primo scatto non aspetta. */
 export function warmUpCutout() {
+  if (hasNativeCutout) return warmUpNative()
   void import('@imgly/background-removal').then((m) => m.preload({ ...BG_CONFIG, progress })).catch(() => {})
 }
 
@@ -129,8 +131,19 @@ export async function cutOutRaw(file: Blob, onStage: (s: Stage) => void) {
   t = performance.now()
   const { square, box } = await squarePad(input)
   mark('squarePad', t)
-  const { removeBackground } = await import('@imgly/background-removal')
   onStage({ kind: 'cutting' })
+  if (hasNativeCutout) {
+    t = performance.now()
+    const out = await removeBackgroundNative(square, (percent) =>
+      onStage(percent < 100 ? { kind: 'download', percent } : { kind: 'cutting' }),
+    )
+    mark('model', t)
+    t = performance.now()
+    const raw = await unpad(out, box)
+    mark('unpad', t)
+    return { input, raw }
+  }
+  const { removeBackground } = await import('@imgly/background-removal')
   onBgProgress = (key, current, total) => {
     if (key.startsWith('fetch') && total > 0 && current < total) onStage({ kind: 'download', percent: Math.round((current / total) * 100) })
     else if (key.startsWith('compute')) onStage({ kind: 'cutting' })

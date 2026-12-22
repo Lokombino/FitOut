@@ -30,4 +30,10 @@ L'elemento memorabile è il cartellino blu con il foro sulle fasce della home: i
 - Pulsanti e fogli smussati; griglie dell'armadio squadrate (card con foto su grigio chiaro, nome, tipo, pallino colore). Niente ombre, icone lucide monocromatiche, niente emoji.
 - Palette: #780000, #C1121F, #FDF0D5, #003049, #669BBC.
 - Ritaglio: @imgly/background-removal, `isnet_quint8`, foto in un quadrato, input max 1280 px, niente Web Worker/WebGPU (nella build fallivano).
+  Nell'app Android lo stesso modello gira nativo con ONNX Runtime (`CutoutPlugin.java`, 4 thread, stessa pre/post-elaborazione
+  della libreria): la WebView non ha il multi-thread WebAssembly e lì il modello impiegava ~56 s, nativo ~9 s (Redmi Note 13).
+  Se aggiungi classi native che ONNX Runtime usa, servono le regole in `proguard-rules.pro`.
+- Niente service worker nell'app Android: dopo un aggiornamento dell'APK serviva il codice vecchio (lo registra solo il web).
+- Prova sul telefono collegato via USB: `FITOUT_WEBVIEW_DEBUG=1 npx cap sync android`, build release, `adb install -r`,
+  poi `tests/android/webview.mjs` sulla WebView (il socket si inoltra come in `tests/android/run.sh`).
 - La chiave di firma non è nel repository (segreti `FITOUT_KEYSTORE_B64`, `FITOUT_KEY_PASSWORD`; in locale `~/.fitout-keys`).

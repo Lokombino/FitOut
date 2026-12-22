@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(UpdaterPlugin.class);
+        registerPlugin(CutoutPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Pagina "cross-origin isolated": il modello di ritaglio può usare tutti i core del telefono

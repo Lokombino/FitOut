@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# ONNX Runtime: il codice nativo cerca le classi Java per nome (ritaglio nativo, CutoutPlugin)
+-keep class ai.onnxruntime.** { *; }
