@@ -36,11 +36,17 @@ mai generare senza averle detto prima quante immagini e quanto costano. Le prove
 - Pulsanti, fogli e card smussati (card con foto, nome, tipo, pallino colore); icone lucide monocromatiche, niente emoji.
 - Palette: crema #F2EADB, foresta #1F3B2D, salvia #A9B79E, terracotta #B4532C, rosa #EBC3BE, burro #E8D49A.
 - Ritaglio: @imgly/background-removal, `isnet_quint8`, foto in un quadrato, input max 1280 px, niente Web Worker/WebGPU (nella build fallivano).
-  Nell'app Android lo stesso modello gira nativo con ONNX Runtime (`CutoutPlugin.java`, 4 thread, stessa pre/post-elaborazione
+  Nell'app Android lo stesso modello gira nativo con ONNX Runtime (`CutoutPlugin.java`, 8 thread senza attesa attiva, stessa pre/post-elaborazione
   della libreria): la WebView non ha il multi-thread WebAssembly e lì il modello impiegava ~56 s, nativo ~9 s (Redmi Note 13).
   Se aggiungi classi native che ONNX Runtime usa, servono le regole in `proguard-rules.pro`.
   Anche il riconoscimento del tipo è nativo (`ClassifyPlugin.java`, Marqo-FashionSigLIP q8 da Hugging Face, SHA-256
   controllato); se fallisce si torna a transformers.js nella WebView.
+- Mai `canvas.toBlob`: nella WebView Android aspetta un momento libero della pagina (fino a ~4 s per immagine).
+  Usa `canvasToBlob()` di `image.ts` (codifica sincrona) e, nel ritaglio, passa canvas tra i passaggi invece di PNG.
+  Varianti del modello misurate sul telefono (`Cutout.bench`, opzione `model`): quint8 ~7 s, fp16 ~6,4 s, fp32 ~6,2 s;
+  si resta su quint8 (44 MB contro 88/176).
+- Griglie, fasce e collage mostrano `thumb` (WebP ≤600 px, `thumbUrl()`); va rifatta quando cambia l'immagine
+  (`withColors` in `App.tsx`). La copertina della home usa l'immagine intera.
 - Le WebView vecchie (es. Android 13 dell'emulatore in CI) non conoscono `imageOrientation: 'from-image'`:
   usa `orientedBitmap()` di `image.ts`, mai `createImageBitmap` con quell'opzione direttamente.
 - Niente service worker nell'app Android: dopo un aggiornamento dell'APK serviva il codice vecchio (lo registra solo il web).

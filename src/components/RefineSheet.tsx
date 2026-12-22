@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Brush, Eraser, Undo2, Wand2 } from 'lucide-react'
 import { Sheet } from './Sheet'
+import { canvasToBlob } from '../image'
 
 /**
  * Ritocco del ritaglio, con gli strumenti classici dei programmi di grafica (come in Krita):
@@ -180,8 +181,7 @@ export function RefineSheet({ input, raw, onDone, onClose }: Props) {
     c.width = photo.current!.width
     c.height = photo.current!.height
     c.getContext('2d')!.putImageData(composite(), 0, 0)
-    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'))
-    if (blob) onDone(blob)
+    onDone(await canvasToBlob(c, 'image/png'))
   }
 
   const TOOLS: [Tool, typeof Eraser, string][] = [

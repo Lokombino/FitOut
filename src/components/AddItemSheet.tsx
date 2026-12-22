@@ -32,6 +32,8 @@ type Step =
       /** null = il riconoscimento sta ancora lavorando */
       guesses: string[] | null
       error?: string
+      /** il ritaglio sta ancora lavorando: la foto è già sullo schermo, con questa scritta */
+      pending?: string
     }
 
 interface Props {
@@ -65,7 +67,19 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
     setTypeId(null)
     setState({ step: 'working', label: '' })
     try {
-      const r = await processPhoto(file, section, (label) => setState({ step: 'working', label }))
+      const r = await processPhoto(
+        file,
+        section,
+        (label) => {
+          if (me !== run.current) return
+          setState((st) => (st.step === 'review' && st.pending ? { ...st, pending: label || 'Cutting out…' } : st.step === 'review' ? st : { step: 'working', label }))
+        },
+        (original) => {
+          if (me !== run.current) return
+          // la revisione si apre subito con la foto: lei può già scrivere il nome
+          setState({ step: 'review', original, cutout: null, adjusted: null, adjust: null, full: null, guesses: null, pending: 'Cutting out…' })
+        },
+      )
       if (me !== run.current) return
       setUseCutout(!!r.cutout)
       setState({
@@ -143,9 +157,14 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
       )}
 
       {state.step === 'review' && shown && (
-        <div className="review">
-          <div className="preview checker">
+        <div className={`review${state.pending ? '' : ' ready'}`}>
+          <div className={`preview checker${state.pending ? ' scanning' : ''}`}>
             <img src={blobUrl(shown)} alt="" />
+            {state.pending && (
+              <p className="scan-label" role="status">
+                {state.pending}
+              </p>
+            )}
             {useCutout && state.cutout && (
               <div className="preview-actions">
                 {state.full && (
@@ -212,10 +231,10 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
             >
               Retake
             </button>
-            <button className="btn" onClick={() => save(true)} disabled={saving}>
+            <button className="btn" onClick={() => save(true)} disabled={saving || !!state.pending}>
               Save +1
             </button>
-            <button className="btn primary" onClick={() => save(false)} disabled={saving}>
+            <button className="btn primary" onClick={() => save(false)} disabled={saving || !!state.pending}>
               Save
             </button>
           </div>

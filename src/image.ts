@@ -1,13 +1,25 @@
 /** Elaborazione foto: ridimensiona, ritaglia lo sfondo con l'AI (sul dispositivo), taglia i bordi vuoti. */
-import { hasNativeCutout, removeBackgroundNative, warmUpNative } from './nativeCutout'
+import { hasNativeCutout, nativeMask, warmUpNative } from './nativeCutout'
 
 const MAX_INPUT = 1280 // lato massimo della foto passata all'AI (il modello lavora a 1024: di più rallenta senza migliorare)
-const MAX_STORED = 1000 // lato massimo dell'immagine salvata
+export const MAX_STORED = 1000 // lato massimo dell'immagine salvata
 
-function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Conversione immagine fallita'))), type, quality),
-  )
+/**
+ * Canvas → Blob con codifica sincrona (toDataURL). Nella WebView Android toBlob è asincrono ma aspetta un momento
+ * "libero" della pagina: a volte ~4 s per immagine (Redmi Note 13: 4069 ms contro 63 ms, a caso secondo cosa
+ * sta disegnando la pagina). toDataURL codifica subito: 1000×1000 PNG costa ~100-200 ms, sempre.
+ */
+export function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
+  return Promise.resolve().then(() => dataUrlToBlob(canvas.toDataURL(type, quality)))
+}
+
+export function dataUrlToBlob(url: string) {
+  const comma = url.indexOf(',')
+  const type = url.slice(5, url.indexOf(';'))
+  const bin = atob(url.slice(comma + 1))
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new Blob([bytes], { type })
 }
 
 /**
@@ -108,19 +120,29 @@ export function dropSmallPieces(data: Uint8ClampedArray, w: number, h: number, m
  */
 export async function trimTransparent(blob: Blob, maxStored = MAX_STORED, mainOnly = false) {
   const bmp = await createImageBitmap(blob)
-  const { width: w, height: h } = bmp
   const src = document.createElement('canvas')
-  src.width = w
-  src.height = h
-  const ctx = src.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(bmp, 0, 0)
+  src.width = bmp.width
+  src.height = bmp.height
+  src.getContext('2d', { willReadFrequently: true })!.drawImage(bmp, 0, 0)
   bmp.close()
-  const img = ctx.getImageData(0, 0, w, h)
-  const data = img.data
+  return trimCanvas(src, maxStored, mainOnly)
+}
+
+/** Come trimTransparent, ma su un canvas già pronto (il ritaglio nativo): niente decodifica in più. */
+export function trimCanvas(src: HTMLCanvasElement, maxStored = MAX_STORED, mainOnly = false) {
+  const { width: w, height: h } = src
+  const ctx = src.getContext('2d', { willReadFrequently: true })!
+  let img = ctx.getImageData(0, 0, w, h)
+  let from: HTMLCanvasElement = src
   if (mainOnly) {
-    dropSmallPieces(data, w, h)
-    ctx.putImageData(img, 0, 0)
+    // su una copia: il canvas di partenza resta intero (serve a Refine)
+    dropSmallPieces(img.data, w, h)
+    from = document.createElement('canvas')
+    from.width = w
+    from.height = h
+    from.getContext('2d')!.putImageData(img, 0, 0)
   }
+  const data = img.data
 
   let top = h, left = w, right = -1, bottom = -1
   for (let y = 0; y < h; y++) {
@@ -147,7 +169,7 @@ export async function trimTransparent(blob: Blob, maxStored = MAX_STORED, mainOn
   const out = document.createElement('canvas')
   out.width = Math.round(cw * scale)
   out.height = Math.round(ch * scale)
-  out.getContext('2d')!.drawImage(src, left, top, cw, ch, 0, 0, out.width, out.height)
+  out.getContext('2d')!.drawImage(from, left, top, cw, ch, 0, 0, out.width, out.height)
   return canvasToBlob(out, 'image/png')
 }
 
@@ -155,10 +177,6 @@ export type Stage =
   | { kind: 'download'; percent: number }
   | { kind: 'cutting' }
 
-/** Foto originale ridimensionata, pronta da salvare se il ritaglio non va bene. */
-export function prepareOriginal(file: Blob) {
-  return resize(file, MAX_STORED, 'image/jpeg', 0.88)
-}
 
 // Impostazioni del ritaglio, prese da Libre-Closet (github.com/lazztech/Libre-Closet): modello ISNet quantizzato
 // (più veloce), foto centrata in un quadrato, modello precaricato. Niente Web Worker né WebGPU: nella build
@@ -203,35 +221,25 @@ async function unpad(blob: Blob, box: { x: number; y: number; w: number; h: numb
   const c = document.createElement('canvas')
   c.width = box.w
   c.height = box.h
-  c.getContext('2d')!.drawImage(bmp, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h)
+  c.getContext('2d', { willReadFrequently: true })!.drawImage(bmp, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h)
   bmp.close()
-  return canvasToBlob(c, 'image/png')
+  return c
 }
 
 /**
- * Ritaglio a piena dimensione: `input` è la foto passata all'AI, `raw` il PNG trasparente della stessa misura
+ * Ritaglio a piena dimensione: `input` è la foto passata all'AI, `canvas` il ritaglio trasparente della stessa misura
  * (allineati pixel per pixel: servono all'editor Refine per ripristinare le parti tolte per errore).
  */
-export async function cutOutRaw(file: Blob, onStage: (s: Stage) => void) {
+export async function cutOutRaw(file: Blob | HTMLCanvasElement, onStage: (s: Stage) => void): Promise<{ input: Blob; canvas: HTMLCanvasElement }> {
   const mark = (name: string, t: number) => performance.measure(`fitout:cutout.${name}`, { start: t, end: performance.now() })
+  if (hasNativeCutout) return cutOutNative(file, onStage, mark)
   let t = performance.now()
-  const input = await resize(file, MAX_INPUT, 'image/jpeg', 0.92)
+  const input = file instanceof Blob ? await resize(file, MAX_INPUT, 'image/jpeg', 0.92) : await canvasToBlob(file, 'image/jpeg', 0.92)
   mark('resize', t)
   t = performance.now()
   const { square, box } = await squarePad(input)
   mark('squarePad', t)
   onStage({ kind: 'cutting' })
-  if (hasNativeCutout) {
-    t = performance.now()
-    const out = await removeBackgroundNative(square, (percent) =>
-      onStage(percent < 100 ? { kind: 'download', percent } : { kind: 'cutting' }),
-    )
-    mark('model', t)
-    t = performance.now()
-    const raw = await unpad(out, box)
-    mark('unpad', t)
-    return { input, raw }
-  }
   const { removeBackground } = await import('@imgly/background-removal')
   onBgProgress = (key, current, total) => {
     if (key.startsWith('fetch') && total > 0 && current < total) onStage({ kind: 'download', percent: Math.round((current / total) * 100) })
@@ -242,19 +250,95 @@ export async function cutOutRaw(file: Blob, onStage: (s: Stage) => void) {
     const out = await removeBackground(square, { ...BG_CONFIG, progress })
     mark('model', t)
     t = performance.now()
-    const raw = await unpad(out, box)
+    const canvas = await unpad(out, box)
     mark('unpad', t)
-    return { input, raw }
+    return { input, canvas }
   } finally {
     onBgProgress = null
   }
 }
 
-/** Ritaglia il capo dalla foto e taglia i bordi vuoti. */
-export async function cutOut(file: Blob, onStage: (s: Stage) => void, maxStored = MAX_STORED) {
-  const { raw } = await cutOutRaw(file, onStage)
-  return trimTransparent(raw, maxStored, true)
+/**
+ * Il ritaglio nell'app Android, tutto su canvas: una sola decodifica della foto, il quadrato codificato una volta
+ * per il plugin, la maschera applicata direttamente alla misura della foto (niente quadrato → PNG → di nuovo foto).
+ * `canvas` è il ritaglio pronto per trimCanvas.
+ */
+async function cutOutNative(file: Blob | HTMLCanvasElement, onStage: (s: Stage) => void, mark: (name: string, t: number) => void) {
+  let t = performance.now()
+  const photo = file instanceof Blob ? await loadPhoto(file) : file
+  const { width: w, height: h } = photo
+  const pctx = photo.getContext('2d', { willReadFrequently: true })!
+  mark('resize', t)
+
+  t = performance.now()
+  // foto centrata in un quadrato nero: il modello lavora a 1024×1024 e così non la schiaccia
+  const size = Math.max(w, h)
+  const x = Math.floor((size - w) / 2), y = Math.floor((size - h) / 2)
+  const sq = document.createElement('canvas')
+  sq.width = sq.height = size
+  const sctx = sq.getContext('2d')!
+  sctx.fillStyle = '#000'
+  sctx.fillRect(0, 0, size, size)
+  sctx.drawImage(photo, x, y)
+  const jpeg = sq.toDataURL('image/jpeg', 0.95)
+  mark('squarePad', t)
+  sq.width = sq.height = 0
+
+  onStage({ kind: 'cutting' })
+  t = performance.now()
+  const mask = await nativeMask(jpeg.slice(jpeg.indexOf(',') + 1), (percent) =>
+    onStage(percent < 100 ? { kind: 'download', percent } : { kind: 'cutting' }),
+  )
+  mark('model', t)
+
+  t = performance.now()
+  // la parte della maschera che copre la foto, riportata alla sua misura (bilineare), nel canale alfa
+  const k = mask.width / size
+  const m = document.createElement('canvas')
+  m.width = w
+  m.height = h
+  const mctx = m.getContext('2d', { willReadFrequently: true })!
+  mctx.imageSmoothingEnabled = true
+  mctx.drawImage(mask, x * k, y * k, w * k, h * k, 0, 0, w, h)
+  mask.close()
+  const alpha = mctx.getImageData(0, 0, w, h).data
+  const img = pctx.getImageData(0, 0, w, h)
+  const input = canvasToBlob(photo, 'image/jpeg', 0.92)
+  const d = img.data
+  // il plugin mette la maschera nel canale alfa (la foto è opaca)
+  for (let i = 3; i < d.length; i += 4) d[i] = alpha[i]
+  const out = document.createElement('canvas')
+  out.width = w
+  out.height = h
+  out.getContext('2d', { willReadFrequently: true })!.putImageData(img, 0, 0)
+  mark('unpad', t)
+  return { input: await input, canvas: out }
 }
+
+/** Ritaglia il capo dalla foto e taglia i bordi vuoti. */
+export async function cutOut(file: Blob | HTMLCanvasElement, onStage: (s: Stage) => void, maxStored = MAX_STORED) {
+  const { canvas } = await cutOutRaw(file, onStage)
+  return trimCanvas(canvas, maxStored, true)
+}
+
+const THUMB = 600 // lato massimo della miniatura: card e fasce occupano al massimo ~200 px CSS (×2.75 sul telefono)
+
+/** Miniatura WebP (trasparenza compresa); dove la WebView non codifica WebP, PNG. */
+export async function makeThumb(blob: Blob) {
+  const bmp = await createImageBitmap(blob)
+  const scale = Math.min(1, THUMB / Math.max(bmp.width, bmp.height))
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(bmp.width * scale))
+  c.height = Math.max(1, Math.round(bmp.height * scale))
+  const ctx = c.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bmp, 0, 0, c.width, c.height)
+  bmp.close()
+  return canvasToBlob(c, 'image/webp', 0.86)
+}
+
+/** L'immagine da mostrare in piccolo: la miniatura se c'è. */
+export const thumbUrl = (it: { image: Blob; thumb?: Blob }) => blobUrl(it.thumb ?? it.image)
 
 const urls = new WeakMap<Blob, string>()
 
@@ -355,34 +439,68 @@ export async function autoAdjust(blob: Blob): Promise<Adjust> {
   }
 }
 
+/** La foto decodificata una sola volta, orientata, al massimo `max` px di lato. */
+export async function loadPhoto(blob: Blob, max = MAX_INPUT) {
+  const bmp = await orientedBitmap(blob)
+  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(bmp.width * scale))
+  c.height = Math.max(1, Math.round(bmp.height * scale))
+  c.getContext('2d', { willReadFrequently: true })!.drawImage(bmp, 0, 0, c.width, c.height)
+  bmp.close()
+  return c
+}
+
+/** Una copia del canvas ridotta a `max` px, codificata. */
+export function scaledBlob(src: HTMLCanvasElement, max: number, type: string, quality?: number) {
+  const scale = Math.min(1, max / Math.max(src.width, src.height))
+  if (scale === 1) return canvasToBlob(src, type, quality)
+  const c = document.createElement('canvas')
+  c.width = Math.round(src.width * scale)
+  c.height = Math.round(src.height * scale)
+  c.getContext('2d')!.drawImage(src, 0, 0, c.width, c.height)
+  return canvasToBlob(c, type, quality)
+}
+
 /**
- * Correzione automatica di una foto intera (per il Runway): bilanciamento del bianco
- * "grey world" a metà intensità + esposizione. Va fatta prima del ritaglio, con lo sfondo ancora presente.
+ * Correzione automatica di una foto intera, sul canvas (in place): bilanciamento del bianco "grey world" a metà
+ * intensità + esposizione. Va fatta prima del ritaglio, con lo sfondo ancora presente.
  */
-export async function autoCorrectPhoto(blob: Blob, max = MAX_INPUT) {
-  const { c, ctx } = await toCanvas(blob, max)
+export function autoCorrectCanvas(c: HTMLCanvasElement) {
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
   const img = ctx.getImageData(0, 0, c.width, c.height)
   const d = img.data
   let sr = 0, sg = 0, sb = 0, n = 0
-  const lum: number[] = []
+  // istogramma della luminanza (a campione, un pixel su quattro) invece di ordinare un array
+  const hist = new Uint32Array(256)
   for (let i = 0; i < d.length; i += 16) {
     sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; n++
-    lum.push((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255)
+    hist[Math.min(255, Math.round(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]))]++
   }
   const avg = (sr + sg + sb) / (3 * n)
   // bilanciamento del bianco a metà intensità, con limiti stretti
   const gain = (m: number) => Math.min(1.15, Math.max(0.88, 1 + (avg / (m / n) - 1) * 0.5))
-  const gr = gain(sr), gg = gain(sg), gb = gain(sb)
-  lum.sort((x, y) => x - y)
-  const hi = percentile(lum, 0.995)
+  let acc = 0, hiBin = 255
+  const target = Math.ceil(n * 0.995)
+  for (let b = 0; b < 256; b++) {
+    acc += hist[b]
+    if (acc >= target) { hiBin = b; break }
+  }
+  const hi = hiBin / 255
   const exp = Math.min(1.2, Math.max(0.92, 0.97 / Math.max(hi, 0.05)))
   // le alte luci si avvicinano al bianco dolcemente, senza bruciarsi
   const knee = (x: number) => (x <= 0.82 ? x : 0.82 + 0.18 * (1 - Math.exp(-(x - 0.82) / 0.18)))
+  // una tabella di 256 valori per canale: stessa curva, senza Math.exp per ogni pixel
+  const lut = (g: number) => {
+    const t = new Uint8ClampedArray(256)
+    for (let v = 0; v < 256; v++) t[v] = knee((v / 255) * g * exp) * 255
+    return t
+  }
+  const lr = lut(gain(sr)), lg = lut(gain(sg)), lb = lut(gain(sb))
   for (let i = 0; i < d.length; i += 4) {
-    d[i] = knee((d[i] / 255) * gr * exp) * 255
-    d[i + 1] = knee((d[i + 1] / 255) * gg * exp) * 255
-    d[i + 2] = knee((d[i + 2] / 255) * gb * exp) * 255
+    d[i] = lr[d[i]]
+    d[i + 1] = lg[d[i + 1]]
+    d[i + 2] = lb[d[i + 2]]
   }
   ctx.putImageData(img, 0, 0)
-  return canvasToBlob(c, 'image/jpeg', 0.92)
 }

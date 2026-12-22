@@ -124,18 +124,22 @@ await waitFor('.fab', 10_000)
 await evaluate(`document.querySelector('.fab').click()`)
 await waitFor('.sheet input[type=file]', 10_000)
 
-// come scegliere una foto dalla galleria
-const b64 = fs.readFileSync('tests/fixtures/shirt.png').toString('base64')
+// come scegliere una foto dalla galleria (FITOUT_PHOTO=percorso per provarne un'altra, es. una foto vera)
+const photo = process.env.FITOUT_PHOTO || 'tests/fixtures/shirt.png'
+const mime = /\.jpe?g$/i.test(photo) ? 'image/jpeg' : 'image/png'
+const b64 = fs.readFileSync(photo).toString('base64')
 const t0 = Date.now()
 await evaluate(`(async () => {
-  const blob = await (await fetch('data:image/png;base64,${b64}')).blob()
+  const blob = await (await fetch('data:${mime};base64,${b64}')).blob()
   const dt = new DataTransfer()
-  dt.items.add(new File([blob], 'shirt.png', { type: 'image/png' }))
+  dt.items.add(new File([blob], 'photo', { type: '${mime}' }))
   const input = document.querySelectorAll('.sheet input[type=file]')[1]
   input.files = dt.files
   input.dispatchEvent(new Event('change', { bubbles: true }))
 })()`)
-await waitFor('.review', 420_000)
+await waitFor('.review', 60_000)
+result.previewMs = Date.now() - t0
+await waitFor('.review.ready', 420_000)
 result.reviewMs = Date.now() - t0
 result.cutoutOk = await evaluate(`!!document.querySelector('[aria-label="Refine cutout"]')`)
 // il tipo arriva dopo la revisione: quanto ci mette, e cosa propone

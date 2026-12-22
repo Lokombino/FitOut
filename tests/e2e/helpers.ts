@@ -47,7 +47,9 @@ export async function addItem(page: Page, file: string) {
   await page.locator('.fab').click()
   const t0 = Date.now()
   await page.locator('.sheet input[type=file]').nth(1).setInputFiles(fixture(file))
-  await expect(page.locator('.review')).toBeVisible({ timeout: 200_000 })
+  await expect(page.locator('.review')).toBeVisible({ timeout: 30_000 })
+  const preview = Date.now() - t0
+  await expect(page.locator('.review.ready')).toBeVisible({ timeout: 200_000 })
   const review = Date.now() - t0
   await expect(page.locator('.chip.pending')).toHaveCount(0, { timeout: 120_000 })
   const typed = Date.now() - t0
@@ -63,5 +65,5 @@ export async function addItem(page: Page, file: string) {
   const all = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}
   all[file + (all[file] ? ' #2' : '')] = stages
   fs.writeFileSync(f, JSON.stringify(all, null, 2))
-  return { review, typed, stages }
+  return { preview, review, typed, stages }
 }

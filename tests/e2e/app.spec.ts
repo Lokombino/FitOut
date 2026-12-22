@@ -7,6 +7,8 @@ const B = {
   review: Number(process.env.BUDGET_REVIEW ?? 20_000),
   typed: Number(process.env.BUDGET_TYPED ?? 25_000),
   startup: Number(process.env.BUDGET_STARTUP ?? 3_000),
+  // la foto deve comparire nella revisione quasi subito, anche mentre il ritaglio lavora
+  preview: Number(process.env.BUDGET_PREVIEW ?? 2_000),
 }
 
 test.describe.configure({ mode: 'serial' })
@@ -45,6 +47,7 @@ test('aggiungere capi: ritaglio, tipo riconosciuto, card nell\'armadio', async (
   await expect(page.locator('.card .card-dot').first()).toBeVisible()
 
   const second = await addItem(page, 'jeans.png')
+  record(info, 'preview (photo on screen)', second.preview, B.preview)
   record(info, 'cutout (models cached)', second.review, B.review)
   record(info, 'cutout + type (models cached)', second.typed, B.typed)
   await expect(page.locator('.review .chip.active').first()).toBeVisible()

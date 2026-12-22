@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus } from 'lucide-react'
 import { typeById } from '../taxonomy'
 import { colorName } from '../color'
 import type { Category, Item, Section } from '../db'
-import { blobUrl } from '../image'
+import { thumbUrl } from '../image'
 import { Sheet } from '../components/Sheet'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { PageHead } from '../components/PageHead'
@@ -93,7 +93,7 @@ export function WardrobeView(p: Props) {
                   return (
                     <button key={it.id} className="card" onClick={() => p.onOpenItem(it)}>
                       <span className="card-photo" style={it.color ? ({ '--tint': it.color } as CSSProperties) : undefined}>
-                        <img src={blobUrl(it.image)} alt={title} />
+                        <img src={thumbUrl(it)} alt={title} loading="lazy" decoding="async" />
                       </span>
                       <span className="card-info">
                         <span className="card-text">

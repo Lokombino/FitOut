@@ -52,6 +52,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - name: Debug APK
         run: |
           npm ci
@@ -98,6 +99,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       # numero di build sempre crescente (le prime release, v1.0.2–3, venivano dal vecchio workflow)
       - run: echo "FITOUT_BUILD=$((GITHUB_RUN_NUMBER + 10))" >> "$GITHUB_ENV"
       - name: Web app

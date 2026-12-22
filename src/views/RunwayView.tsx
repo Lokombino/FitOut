@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Camera, Image, Sparkles, Trash2 } from 'lucide-react'
 import { newId, type Look } from '../db'
-import { autoCorrectPhoto, blobUrl, cutOut } from '../image'
+import { autoCorrectCanvas, blobUrl, cutOut, loadPhoto } from '../image'
 import { isoDate } from '../weather'
 import { Sheet } from '../components/Sheet'
 import { ConfirmButton } from '../components/ConfirmButton'
@@ -21,8 +21,10 @@ interface Props {
 /** Prepara una foto del Runway: colori sistemati in automatico, poi ritaglio della persona. */
 async function prepareLook(file: Blob, onLabel: (s: string) => void) {
   onLabel('Fixing colors…')
-  const corrected = await autoCorrectPhoto(file)
-  return cutOut(corrected, (s) => onLabel(s.kind === 'download' ? `${s.percent}%` : 'Cutting out…'), 1400)
+  // una sola decodifica: la correzione e il ritaglio lavorano sullo stesso canvas
+  const photo = await loadPhoto(file)
+  autoCorrectCanvas(photo)
+  return cutOut(photo, (s) => onLabel(s.kind === 'download' ? `${s.percent}%` : 'Cutting out…'), 1400)
 }
 
 export function RunwayView({ looks, switcher, onSave, onDelete }: Props) {

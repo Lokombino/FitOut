@@ -12,7 +12,7 @@ import { HomeView } from './views/HomeView'
 import { WardrobeView } from './views/WardrobeView'
 import type { NewItem } from './components/AddItemSheet'
 import { typeById } from './taxonomy'
-import type { Adjust } from './image'
+import { makeThumb, type Adjust } from './image'
 import type { Draft } from './components/Pickers'
 import { generateOutfit, jewelsFor } from './outfit'
 import { askNotifications, cancelDraftReminder, checkDrafts, REMINDER_TEXT, scheduleDraftReminder, sendReminder } from './wishlist'
@@ -46,14 +46,15 @@ const readJson = <T,>(key: string, fallback: T): T => {
   }
 }
 
-/** Colori rilevati dalla foto; per i gioielli anche il metallo. */
+/** Colori rilevati dalla foto (per i gioielli anche il metallo) e miniatura: da rifare quando cambia l'immagine. */
 async function withColors(item: Item, jewel: boolean): Promise<Item> {
+  const thumb = await makeThumb(item.image).catch(() => undefined)
   try {
-    const palette = await extractPalette(item.image)
-    const color = palette[0]?.hex
-    return { ...item, palette, color, metal: jewel ? (item.metal ?? (color ? guessMetal(color) : 'altro')) : item.metal }
+    const palette = item.palette ?? (await extractPalette(item.image))
+    const color = item.color ?? palette[0]?.hex
+    return { ...item, thumb, palette, color, metal: jewel ? (item.metal ?? (color ? guessMetal(color) : 'altro')) : item.metal }
   } catch {
-    return item
+    return { ...item, thumb }
   }
 }
 
@@ -128,9 +129,9 @@ export default function App() {
     void (async () => {
       await checkWishDrafts()
       const all = await reload()
-      // Capi salvati prima che esistessero i colori: li calcolo ora, una volta sola.
+      // Capi salvati prima che esistessero i colori o le miniature: li calcolo ora, una volta sola.
       const jewelCats = new Set(all.categories.filter((c) => sectionOf(c) === 'portagioie').map((c) => c.id))
-      const missing = all.items.filter((i) => !i.palette)
+      const missing = all.items.filter((i) => !i.palette || !i.thumb)
       for (const it of missing) await db.putItem(await withColors(it, jewelCats.has(it.categoryId)))
       if (missing.length) await reload()
     })()
@@ -269,7 +270,7 @@ export default function App() {
   }
 
   async function adjustItem(item: Item, image: Blob, adjust: Adjust) {
-    const next = await withColors({ ...item, image, adjust, source: item.source ?? item.image, palette: undefined, color: undefined }, isJewelCat(item.categoryId))
+    const next = await withColors({ ...item, image, adjust, source: item.source ?? item.image, palette: undefined, color: undefined, thumb: undefined }, isJewelCat(item.categoryId))
     await db.putItem(next)
     await reload()
   }

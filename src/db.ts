@@ -36,6 +36,8 @@ export interface Item {
   type?: string
   /** immagine prima delle regolazioni di luce e colore */
   source?: Blob
+  /** miniatura (WebP ≤600 px) per griglie e fasce: decodificare il PNG intero per ogni card pesava */
+  thumb?: Blob
   adjust?: Adjust
 }
 

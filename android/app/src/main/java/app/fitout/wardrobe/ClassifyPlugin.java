@@ -118,7 +118,9 @@ public class ClassifyPlugin extends Plugin {
         env = OrtEnvironment.getEnvironment();
         OrtSession.SessionOptions o = new OrtSession.SessionOptions();
         o.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
-        o.setIntraOpNumThreads(Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors())));
+        // misurato sul Redmi Note 13 (4 core veloci + 4 lenti): 8 thread senza attesa attiva ~6,6 s, 4 thread ~7,3 s
+        o.setIntraOpNumThreads(Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors())));
+        o.addConfigEntry("session.intra_op.allow_spinning", "0");
         session = env.createSession(model.getAbsolutePath(), o);
     }
 

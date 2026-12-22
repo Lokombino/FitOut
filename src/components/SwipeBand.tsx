@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import type { Category, Item } from '../db'
-import { blobUrl } from '../image'
+import { thumbUrl } from '../image'
 
 interface Props {
   category: Category
@@ -125,7 +125,7 @@ export function SwipeBand({ category, items, selectedId, onChange, onEmptyClick,
           >
             {opt ? (
               <img
-                src={blobUrl(opt.image)}
+                src={thumbUrl(opt)}
                 alt={opt.name}
                 draggable={false}
                 style={{ transform: hang(offset + dx / width), transition: animating ? `transform ${ANIM_MS}ms ease-out` : 'none' }}

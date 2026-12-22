@@ -6,6 +6,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import labelEmbeddings from './label-embeddings.json'
 import { TYPES, type ClothingType } from './taxonomy'
+import { canvasToBlob } from './image'
 
 /** Nell'app Android lo stesso modello gira nativo (ClassifyPlugin.java): ~1 s invece di 6-10 s nella WebView. */
 interface ClassifyPlugin {
@@ -80,7 +81,7 @@ async function onWhite(blob: Blob) {
   ctx.fillRect(0, 0, c.width, c.height)
   ctx.drawImage(bmp, 0, 0, c.width, c.height)
   bmp.close()
-  return new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('canvas'))), 'image/jpeg', 0.92))
+  return canvasToBlob(c, 'image/jpeg', 0.92)
 }
 
 export interface Guess {

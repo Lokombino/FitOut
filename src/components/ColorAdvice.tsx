@@ -1,6 +1,6 @@
 import { adviseFor, closeItems, type Metal, type Suggestion } from '../color'
 import type { Item } from '../db'
-import { blobUrl } from '../image'
+import { thumbUrl } from '../image'
 
 function Swatches({ list }: { list: Suggestion[] }) {
   return (
@@ -21,7 +21,7 @@ export function Thumbs({ items, onOpen }: { items: Item[]; onOpen?: (i: Item) =>
     <div className="thumbs">
       {items.map((i) => (
         <button key={i.id} className="thumb checker" onClick={() => onOpen?.(i)} title={i.name}>
-          <img src={blobUrl(i.image)} alt={i.name} />
+          <img src={thumbUrl(i)} alt={i.name} />
         </button>
       ))}
     </div>

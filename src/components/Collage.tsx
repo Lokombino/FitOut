@@ -1,5 +1,5 @@
 import type { Category, Item, Outfit } from '../db'
-import { blobUrl } from '../image'
+import { thumbUrl } from '../image'
 import { roleOf, type Role } from '../outfit'
 
 /**
@@ -64,7 +64,7 @@ export function Collage({ outfit, categories, itemsById }: Props) {
       {placed.map(({ item, box }) => (
         <img
           key={item.id}
-          src={blobUrl(item.image)}
+          src={thumbUrl(item)}
           alt={item.name}
           style={{ left: `${box.left}%`, top: `${box.top}%`, width: `${box.w}%`, height: `${box.h}%` }}
         />

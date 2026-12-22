@@ -1540,3 +1540,40 @@ p { text-wrap: pretty; }
 .weather-temp { font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; }
 .color-name { font-style: italic; }
 .cover-slide img { max-height: min(50dvh, 460px); max-width: 68%; }
+
+/* revisione immediata: la foto c'è già, una luce passa sopra finché il ritaglio non è pronto */
+.preview.scanning { overflow: hidden; }
+.preview.scanning img { filter: saturate(0.85); }
+.preview.scanning::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 40%;
+  background: linear-gradient(180deg, transparent, rgba(251, 247, 239, 0.65), transparent);
+  transform: translateY(-100%);
+  will-change: transform;
+  /* solo transform: la anima la GPU, il thread principale resta libero per il ritaglio */
+  animation: scan 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  pointer-events: none;
+}
+.scan-label {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 1;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: var(--night);
+  color: var(--papaya);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@keyframes scan { to { transform: translateY(250%); } }
+@media (prefers-reduced-motion: reduce) { .preview.scanning::after { animation: none; transform: none; height: 100%; opacity: 0.4; } }

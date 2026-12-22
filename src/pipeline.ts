@@ -1,5 +1,5 @@
 import { typeSection, type Section } from './db'
-import { autoCorrectPhoto, cutOutRaw, NO_ADJUST, prepareOriginal, trimTransparent, warmUpCutout, type Adjust, type Stage } from './image'
+import { autoCorrectCanvas, canvasToBlob, cutOutRaw, loadPhoto, MAX_STORED, NO_ADJUST, scaledBlob, trimCanvas, warmUpCutout, type Adjust, type Stage } from './image'
 
 /** Da chiamare quando si apre il foglio di aggiunta: carica ritaglio e riconoscimento mentre lei scatta. */
 export function warmUp() {
@@ -33,18 +33,33 @@ async function timed<T>(name: string, f: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function processPhoto(file: Blob, section: Section, onLabel: (s: string) => void) {
-  const original = await timed('prepare', () => prepareOriginal(file))
+/**
+ * `onOriginal` arriva subito (in meno di mezzo secondo): la revisione si apre con la foto mentre il ritaglio lavora.
+ */
+export async function processPhoto(file: Blob, section: Section, onLabel: (s: string) => void, onOriginal?: (original: Blob) => void) {
   // luce e bilanciamento del bianco si correggono sulla foto intera: lo sfondo fa da riferimento,
-  // così un capo scuro resta scuro (sul solo ritaglio non si capirebbe se è scuro o sottoesposto)
+  // così un capo scuro resta scuro (sul solo ritaglio non si capirebbe se è scuro o sottoesposto).
+  // Una sola decodifica della foto (≤1280 px): da lì l'originale da salvare e la copia corretta per il ritaglio.
+  const photo = await timed('decode', () => loadPhoto(file))
+  const original = await timed('prepare', () => scaledBlob(photo, MAX_STORED, 'image/jpeg', 0.88))
+  onOriginal?.(original)
   onLabel('Fixing light and color…')
-  const corrected = await timed('autoCorrect', () => autoCorrectPhoto(file)).catch(() => file)
+  // un fotogramma per disegnare la foto prima del lavoro sincrono sui pixel
+  // (con la pagina nascosta requestAnimationFrame non arriva: dopo 100 ms si va avanti comunque)
+  await new Promise<void>((r) => {
+    requestAnimationFrame(() => setTimeout(r, 0))
+    setTimeout(r, 100)
+  })
+  // dopo l'originale: la correzione cambia il canvas sul posto
+  await timed('autoCorrect', async () => autoCorrectCanvas(photo))
+  const corrected = photo
   let cutout: Blob | null = null
   let full: { input: Blob; raw: Blob } | null = null
   try {
-    full = await timed('cutout', () => cutOutRaw(corrected, (s: Stage) => onLabel(s.kind === 'download' ? `${s.percent}%` : 'Cutting out…')))
-    const raw = full.raw
-    cutout = await timed('trim', () => trimTransparent(raw, undefined, true))
+    const r = await timed('cutout', () => cutOutRaw(corrected, (s: Stage) => onLabel(s.kind === 'download' ? `${s.percent}%` : 'Cutting out…')))
+    cutout = await timed('trim', () => trimCanvas(r.canvas, undefined, true))
+    // il PNG intero (per Refine) dopo il ritaglio finito
+    full = { input: r.input, raw: await timed('rawEncode', () => canvasToBlob(r.canvas, 'image/png')) }
   } catch (e) {
     console.error(e)
   }
