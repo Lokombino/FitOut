@@ -1,0 +1,53 @@
+{
+  "note": "Pantone Colors of the Year. To add a new one, put a line at the top: the app shows it from the announcement date.",
+  "colors": [
+    {
+      "year": 2027,
+      "name": "Aqua Splash",
+      "code": "PANTONE 14-4812",
+      "hex": "#85CED1",
+      "announced": "2026-12-01",
+      "mood": "A watery blue-green that refreshes and restores."
+    },
+    {
+      "year": 2026,
+      "name": "Cloud Dancer",
+      "code": "PANTONE 11-4201",
+      "hex": "#F0EEE9",
+      "announced": "2025-12-04",
+      "mood": "A soft, airy white: a calm pause."
+    },
+    {
+      "year": 2025,
+      "name": "Mocha Mousse",
+      "code": "PANTONE 17-1230",
+      "hex": "#A47864",
+      "announced": "2024-12-05",
+      "mood": "A warm, cozy brown, like chocolate and coffee."
+    },
+    {
+      "year": 2024,
+      "name": "Peach Fuzz",
+      "code": "PANTONE 13-1023",
+      "hex": "#FFBE98",
+      "announced": "2023-12-07",
+      "mood": "A gentle peach that feels tender and warm."
+    },
+    {
+      "year": 2023,
+      "name": "Viva Magenta",
+      "code": "PANTONE 18-1750",
+      "hex": "#BE3455",
+      "announced": "2022-12-01",
+      "mood": "A bold, vibrant crimson-magenta full of energy."
+    },
+    {
+      "year": 2022,
+      "name": "Very Peri",
+      "code": "PANTONE 17-3938",
+      "hex": "#6667AB",
+      "announced": "2021-12-08",
+      "mood": "A periwinkle blue with a violet-red undertone, creative and joyful."
+    }
+  ]
+}
