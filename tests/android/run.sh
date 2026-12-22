@@ -16,6 +16,9 @@ adb forward tcp:9222 "localabstract:$SOCK"
 mkdir -p test-results
 if ! node tests/android/webview.mjs; then
   echo "---- logcat (WebView, crash, memoria) ----"
-  adb logcat -d | grep -iE "chromium|webview|crash|fatal|lowmemory|lmkd|killing|OutOfMemory" | tail -120 | tee test-results/logcat.txt
+  PID=$(adb shell pidof app.fitout.wardrobe || true)
+  echo "app pid: ${PID:-morta}"
+  adb logcat -d | grep -E " (chromium|cr_[A-Za-z]+|Capacitor[^:]*|lowmemorykiller|lmkd|ActivityManager|DEBUG|libc)\s*:" \
+    | grep -vE "NamespaceManager|TimedProcessReaper" | tail -150 | tee test-results/logcat.txt
   exit 1
 fi

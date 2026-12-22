@@ -33,6 +33,9 @@ ws.onmessage = (ev) => {
   if (msg.id && pending.has(msg.id)) {
     pending.get(msg.id)(msg)
     pending.delete(msg.id)
+  } else if (msg.method === 'Runtime.consoleAPICalled') {
+    const text = msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ')
+    console.log(`[page ${msg.params.type}] ${text.slice(0, 300)}`)
   } else if (msg.method === 'Runtime.exceptionThrown') {
     pageErrors.push(msg.params.exceptionDetails?.exception?.description ?? msg.params.exceptionDetails?.text)
   }
@@ -61,9 +64,14 @@ async function evaluate(expression) {
 
 async function waitFor(selector, timeoutMs) {
   const t0 = Date.now()
+  let lastLabel = null
   while (Date.now() - t0 < timeoutMs) {
     if (await evaluate(`!!document.querySelector(${JSON.stringify(selector)})`)) return
-    await sleep(500)
+    // fase in corso (es. "Cutting out…", "37%"), per capire dove si ferma
+    const label = await evaluate(`document.querySelector('.working p')?.textContent ?? null`)
+    if (label !== lastLabel) console.log(`[${Math.round((Date.now() - t0) / 1000)}s] ${label}`)
+    lastLabel = label
+    await sleep(1000)
   }
   throw new Error(`timeout aspettando ${selector}`)
 }
