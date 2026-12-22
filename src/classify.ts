@@ -35,6 +35,9 @@ function load(onProgress?: (percent: number) => void) {
   return loading
 }
 
+/** Carica il modello in anticipo (senza errori se manca la rete). */
+export const preload = () => void load().catch(() => {})
+
 /** Il capo ritagliato su fondo bianco: il modello è abituato a foto prodotto così. */
 async function onWhite(blob: Blob) {
   const bmp = await createImageBitmap(blob)

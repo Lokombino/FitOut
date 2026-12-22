@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
-import { Camera, Image, SlidersHorizontal } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Camera, Image, SlidersHorizontal, Wand2 } from 'lucide-react'
 import { typeSection, type Section } from '../db'
-import { blobUrl, type Adjust } from '../image'
-import { processPhoto } from '../pipeline'
+import { applyAdjust, blobUrl, NO_ADJUST, trimTransparent, type Adjust } from '../image'
+import { processPhoto, warmUp } from '../pipeline'
+import { RefineSheet } from './RefineSheet'
 import { TYPES, typeById } from '../taxonomy'
 import { Sheet } from './Sheet'
 import { AdjustSheet } from './AdjustSheet'
@@ -20,7 +21,18 @@ export interface NewItem {
 type Step =
   | { step: 'pick' }
   | { step: 'working'; label: string }
-  | { step: 'review'; original: Blob; cutout: Blob | null; adjusted: Blob | null; adjust: Adjust | null; guesses: string[]; error?: string }
+  | {
+      step: 'review'
+      original: Blob
+      cutout: Blob | null
+      adjusted: Blob | null
+      adjust: Adjust | null
+      /** foto e ritaglio a piena dimensione, per Refine */
+      full: { input: Blob; raw: Blob } | null
+      /** null = il riconoscimento sta ancora lavorando */
+      guesses: string[] | null
+      error?: string
+    }
 
 interface Props {
   section: Section
@@ -36,22 +48,41 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
   const [useCutout, setUseCutout] = useState(true)
   const [saving, setSaving] = useState(false)
   const [adjusting, setAdjusting] = useState(false)
+  const [refining, setRefining] = useState(false)
+  const run = useRef(0)
+  const typeTouched = useRef(false)
+
+  // mentre lei inquadra, carico già ritaglio e riconoscimento
+  useEffect(() => warmUp(), [])
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
   const sectionTypes = TYPES.filter((t) => t.section === typeSection(section))
 
   async function handleFile(file: File | undefined) {
     if (!file) return
+    const me = ++run.current
+    typeTouched.current = false
+    setTypeId(null)
     setState({ step: 'working', label: '' })
     try {
       const r = await processPhoto(file, section, (label) => setState({ step: 'working', label }))
+      if (me !== run.current) return
       setUseCutout(!!r.cutout)
-      setTypeId(r.guesses[0] ?? null)
       setState({
         step: 'review',
-        ...r,
-        guesses: r.guesses.slice(0, 3),
+        original: r.original,
+        cutout: r.cutout,
+        adjusted: r.adjusted,
+        adjust: r.adjust,
+        full: r.full,
+        guesses: null,
         error: r.cutout ? undefined : navigator.onLine === false ? 'Internet is needed for the first cutout.' : 'Cutout failed.',
+      })
+      // il tipo arriva dopo: la revisione è già sullo schermo
+      void r.guesses.then((g) => {
+        if (me !== run.current) return
+        setState((st) => (st.step === 'review' ? { ...st, guesses: g.slice(0, 3) } : st))
+        if (!typeTouched.current) setTypeId(g[0] ?? null)
       })
     } catch {
       setState({ step: 'pick' })
@@ -72,6 +103,7 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
     setSaving(false)
     if (again) {
       setName('')
+      run.current++
       setState({ step: 'pick' })
       if (cameraRef.current) cameraRef.current.value = ''
       if (galleryRef.current) galleryRef.current.value = ''
@@ -108,9 +140,16 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
           <div className="preview checker">
             <img src={blobUrl(shown)} alt="" />
             {useCutout && state.cutout && (
-              <button className="icon-btn preview-btn" onClick={() => setAdjusting(true)} aria-label="Adjust light and color">
-                <SlidersHorizontal size={18} strokeWidth={1.75} />
-              </button>
+              <div className="preview-actions">
+                {state.full && (
+                  <button className="icon-btn" onClick={() => setRefining(true)} aria-label="Refine cutout">
+                    <Wand2 size={18} strokeWidth={1.75} />
+                  </button>
+                )}
+                <button className="icon-btn" onClick={() => setAdjusting(true)} aria-label="Adjust light and color">
+                  <SlidersHorizontal size={18} strokeWidth={1.75} />
+                </button>
+              </div>
             )}
           </div>
           {state.error && <p className="error">{state.error}</p>}
@@ -125,15 +164,26 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
             </div>
           )}
           <div className="chips">
-            {state.guesses.map((id) => (
-              <button key={id} className={`chip ${typeId === id ? 'active' : ''}`} onClick={() => setTypeId(id)}>
+            {state.guesses === null && <span className="chip pending">…</span>}
+            {(state.guesses ?? []).map((id) => (
+              <button
+                key={id}
+                className={`chip ${typeId === id ? 'active' : ''}`}
+                onClick={() => {
+                  typeTouched.current = true
+                  setTypeId(id)
+                }}
+              >
                 {typeById.get(id)?.label}
               </button>
             ))}
             <select
-              className={`chip select ${typeId && !state.guesses.includes(typeId) ? 'active' : ''}`}
-              value={typeId && !state.guesses.includes(typeId) ? typeId : ''}
-              onChange={(e) => setTypeId(e.target.value || null)}
+              className={`chip select ${typeId && !(state.guesses ?? []).includes(typeId) ? 'active' : ''}`}
+              value={typeId && !(state.guesses ?? []).includes(typeId) ? typeId : ''}
+              onChange={(e) => {
+                typeTouched.current = true
+                setTypeId(e.target.value || null)
+              }}
             >
               <option value="">Other…</option>
               {sectionTypes.map((t) => (
@@ -145,7 +195,14 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
           </div>
           <input className="input" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
           <div className="row">
-            <button className="btn" onClick={() => setState({ step: 'pick' })} disabled={saving}>
+            <button
+              className="btn"
+              onClick={() => {
+                run.current++
+                setState({ step: 'pick' })
+              }}
+              disabled={saving}
+            >
               Retake
             </button>
             <button className="btn" onClick={() => save(true)} disabled={saving}>
@@ -156,6 +213,25 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
             </button>
           </div>
         </div>
+      )}
+
+      {refining && state.step === 'review' && state.full && (
+        <RefineSheet
+          input={state.full.input}
+          raw={state.full.raw}
+          onClose={() => setRefining(false)}
+          onDone={async (raw) => {
+            setRefining(false)
+            try {
+              const cutout = await trimTransparent(raw)
+              const adjust = state.adjust ?? NO_ADJUST
+              const adjusted = adjust === NO_ADJUST ? cutout : await applyAdjust(cutout, adjust)
+              setState((st) => (st.step === 'review' ? { ...st, cutout, adjusted, full: { input: st.full!.input, raw } } : st))
+            } catch {
+              /* ha cancellato tutto: resta il ritaglio di prima */
+            }
+          }}
+        />
       )}
 
       {adjusting && state.step === 'review' && state.cutout && (

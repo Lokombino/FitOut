@@ -864,3 +864,20 @@ a.icon-btn { color: var(--ink); }
 }
 .outfit-preview { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; max-width: 300px; margin: 0 auto; width: 100%; }
 .btn.grow { flex: 1; justify-content: center; }
+
+/* revisione: azioni sul ritaglio */
+.preview-actions { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 8px; }
+.preview-actions .icon-btn { background: #fff; }
+.chip.pending { color: var(--muted); }
+
+/* Refine: ritocco del ritaglio */
+.refine-stage { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: grid; place-items: center; max-height: 58vh; }
+.refine-canvas { display: block; max-width: 100%; max-height: 58vh; touch-action: none; cursor: crosshair; }
+.refine-tools { display: flex; align-items: center; gap: 8px; }
+.refine-stage {
+  background-color: #fff;
+  background-image: linear-gradient(45deg, #ece7dc 25%, transparent 25%), linear-gradient(-45deg, #ece7dc 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #ece7dc 75%), linear-gradient(-45deg, transparent 75%, #ece7dc 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}

@@ -21,7 +21,7 @@ async function resize(blob: Blob, max: number, type: string, quality?: number) {
 }
 
 /** Taglia i bordi trasparenti, così il capo è centrato e occupa tutta la fascia. */
-async function trimTransparent(blob: Blob, maxStored = MAX_STORED) {
+export async function trimTransparent(blob: Blob, maxStored = MAX_STORED) {
   const bmp = await createImageBitmap(blob)
   const { width: w, height: h } = bmp
   const src = document.createElement('canvas')
@@ -70,22 +70,78 @@ export function prepareOriginal(file: Blob) {
   return resize(file, MAX_STORED, 'image/jpeg', 0.88)
 }
 
-/** Ritaglia il capo dalla foto. Il modello AI si scarica solo la prima volta. */
-export async function cutOut(file: Blob, onStage: (s: Stage) => void, maxStored = MAX_STORED) {
+// Impostazioni del ritaglio, prese da Libre-Closet (github.com/lazztech/Libre-Closet): modello ISNet quantizzato
+// (più veloce), foto centrata in un quadrato, modello precaricato. Niente Web Worker né WebGPU: nella build
+// fallivano e un errore di onnxruntime resta in memoria fino al riavvio. La velocità arriva dal multi-thread
+// (l'app Android rende la pagina "cross-origin isolated", vedi MainActivity.java).
+const BG_CONFIG = {
+  model: 'isnet_quint8' as const,
+  device: 'cpu' as const,
+  output: { format: 'image/png' as const },
+}
+
+type Progress = (key: string, current: number, total: number) => void
+let onBgProgress: Progress | null = null
+// callback stabile: la libreria tiene in memoria la sessione in base alla configurazione
+const progress: Progress = (k, c, t) => onBgProgress?.(k, c, t)
+
+/** Carica in anticipo il modello di ritaglio, così il primo scatto non aspetta. */
+export function warmUpCutout() {
+  void import('@imgly/background-removal').then((m) => m.preload({ ...BG_CONFIG, progress })).catch(() => {})
+}
+
+/**
+ * La foto centrata in un quadrato trasparente: il modello lavora a 1024×1024 e così non la schiaccia
+ * (una foto verticale stirata in un quadrato dà bordi peggiori).
+ */
+async function squarePad(blob: Blob) {
+  const bmp = await createImageBitmap(blob)
+  const size = Math.max(bmp.width, bmp.height)
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const x = Math.floor((size - bmp.width) / 2), y = Math.floor((size - bmp.height) / 2)
+  c.getContext('2d')!.drawImage(bmp, x, y)
+  const box = { x, y, w: bmp.width, h: bmp.height }
+  bmp.close()
+  return { square: await canvasToBlob(c, 'image/png'), box }
+}
+
+/** Riporta il risultato quadrato alla misura della foto, allineato pixel per pixel. */
+async function unpad(blob: Blob, box: { x: number; y: number; w: number; h: number }) {
+  const bmp = await createImageBitmap(blob)
+  const c = document.createElement('canvas')
+  c.width = box.w
+  c.height = box.h
+  c.getContext('2d')!.drawImage(bmp, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h)
+  bmp.close()
+  return canvasToBlob(c, 'image/png')
+}
+
+/**
+ * Ritaglio a piena dimensione: `input` è la foto passata all'AI, `raw` il PNG trasparente della stessa misura
+ * (allineati pixel per pixel: servono all'editor Refine per ripristinare le parti tolte per errore).
+ */
+export async function cutOutRaw(file: Blob, onStage: (s: Stage) => void) {
   const input = await resize(file, MAX_INPUT, 'image/jpeg', 0.92)
+  const { square, box } = await squarePad(input)
   const { removeBackground } = await import('@imgly/background-removal')
   onStage({ kind: 'cutting' })
-  const result = await removeBackground(input, {
-    output: { format: 'image/png' },
-    progress: (key, current, total) => {
-      if (key.startsWith('fetch') && total > 0 && current < total) {
-        onStage({ kind: 'download', percent: Math.round((current / total) * 100) })
-      } else if (key.startsWith('compute')) {
-        onStage({ kind: 'cutting' })
-      }
-    },
-  })
-  return trimTransparent(result, maxStored)
+  onBgProgress = (key, current, total) => {
+    if (key.startsWith('fetch') && total > 0 && current < total) onStage({ kind: 'download', percent: Math.round((current / total) * 100) })
+    else if (key.startsWith('compute')) onStage({ kind: 'cutting' })
+  }
+  try {
+    const out = await removeBackground(square, { ...BG_CONFIG, progress })
+    return { input, raw: await unpad(out, box) }
+  } finally {
+    onBgProgress = null
+  }
+}
+
+/** Ritaglia il capo dalla foto e taglia i bordi vuoti. */
+export async function cutOut(file: Blob, onStage: (s: Stage) => void, maxStored = MAX_STORED) {
+  const { raw } = await cutOutRaw(file, onStage)
+  return trimTransparent(raw, maxStored)
 }
 
 const urls = new WeakMap<Blob, string>()
