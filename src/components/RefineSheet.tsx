@@ -7,11 +7,15 @@ import { canvasToBlob } from '../image'
  * Ritocco del ritaglio, con gli strumenti classici dei programmi di grafica (come in Krita):
  * - gomma: toglie dove passi il dito
  * - pennello: ripristina la foto originale dove era stata tolta per errore
- * - bacchetta magica: tocchi un punto e toglie tutta la zona contigua di colore simile (con tolleranza)
+ * - bacchetta magica (algoritmo di alkasm/magicwand, MIT): tocchi un punto e prende la zona contigua (4 vicini) dei
+ *   pixel il cui colore sta, canale per canale, entro la tolleranza dal colore del punto toccato ("intervallo fisso":
+ *   si confronta col seme, non col vicino, così una sfumatura non si porta via tutto). Due modi, come Alt e Maiusc
+ *   in magicwand: Remove toglie la zona, Add la rimette (es. una bretella che l'AI ha tolto).
  * Lavora su foto e ritaglio a piena dimensione, allineati pixel per pixel.
  */
 
 type Tool = 'erase' | 'restore' | 'wand'
+type WandMode = 'remove' | 'add'
 
 interface Props {
   input: Blob
@@ -40,7 +44,8 @@ export function RefineSheet({ input, raw, onDone, onClose }: Props) {
   const frame = useRef(0)
   const [tool, setTool] = useState<Tool>('erase')
   const [size, setSize] = useState(4) // % del lato corto
-  const [tolerance, setTolerance] = useState(30)
+  const [tolerance, setTolerance] = useState(32) // per canale, su 255 (il default di magicwand)
+  const [wandMode, setWandMode] = useState<WandMode>('remove')
   const [ready, setReady] = useState(false)
   const [undoable, setUndoable] = useState(0)
 
@@ -145,7 +150,7 @@ export function RefineSheet({ input, raw, onDone, onClose }: Props) {
     draw()
   }
 
-  /** Bacchetta magica: riempimento contiguo (4 vicini) dei pixel di colore simile al punto toccato. */
+  /** Bacchetta magica: riempimento contiguo a intervallo fisso, come cv.floodFill con FLOODFILL_FIXED_RANGE. */
   function wand(sx: number, sy: number) {
     const p = photo.current!, a = alpha.current!
     const w = p.width, h = p.height, d = p.data
@@ -153,8 +158,7 @@ export function RefineSheet({ input, raw, onDone, onClose }: Props) {
     if (x < 0 || y < 0 || x >= w || y >= h) return
     const s = (y * w + x) * 4
     const r0 = d[s], g0 = d[s + 1], b0 = d[s + 2]
-    const limit = (tolerance / 100) * 160
-    const lim2 = limit * limit
+    const value = wandMode === 'add' ? 255 : 0
     const seen = new Uint8Array(w * h)
     const queue = new Int32Array(w * h)
     let head = 0, tail = 0
@@ -162,15 +166,14 @@ export function RefineSheet({ input, raw, onDone, onClose }: Props) {
     seen[y * w + x] = 1
     while (head < tail) {
       const i = queue[head++]
-      a[i] = 0
+      a[i] = value
       const px = i % w, py = (i - px) / w
       const next = [px > 0 ? i - 1 : -1, px < w - 1 ? i + 1 : -1, py > 0 ? i - w : -1, py < h - 1 ? i + w : -1]
       for (const n of next) {
         if (n < 0 || seen[n]) continue
         seen[n] = 1
         const j = n * 4
-        const dr = d[j] - r0, dg = d[j + 1] - g0, db = d[j + 2] - b0
-        if (dr * dr + dg * dg + db * db <= lim2) queue[tail++] = n
+        if (Math.abs(d[j] - r0) <= tolerance && Math.abs(d[j + 1] - g0) <= tolerance && Math.abs(d[j + 2] - b0) <= tolerance) queue[tail++] = n
       }
     }
     draw()
@@ -228,10 +231,20 @@ export function RefineSheet({ input, raw, onDone, onClose }: Props) {
       </div>
 
       {tool === 'wand' ? (
-        <label className="slider">
-          <span>Tolerance</span>
-          <input type="range" min={5} max={80} value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))} />
-        </label>
+        <>
+          <div className="segment refine-mode" role="group" aria-label="Magic wand mode">
+            <button className={wandMode === 'remove' ? 'active' : ''} onClick={() => setWandMode('remove')}>
+              Remove
+            </button>
+            <button className={wandMode === 'add' ? 'active' : ''} onClick={() => setWandMode('add')}>
+              Add
+            </button>
+          </div>
+          <label className="slider">
+            <span>Tolerance</span>
+            <input type="range" min={4} max={96} value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))} />
+          </label>
+        </>
       ) : (
         <label className="slider">
           <span>Size</span>

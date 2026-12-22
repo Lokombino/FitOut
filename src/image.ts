@@ -47,6 +47,17 @@ async function resize(blob: Blob, max: number, type: string, quality?: number) {
 }
 
 /**
+ * Rende netta la maschera dell'AI: sotto `lo` diventa trasparente (velature di fondo, es. il panno sotto le scarpe),
+ * da `hi` in su piena (l'AI a volte lascia il capo semitrasparente: vestito "in trasparenza", leggings sbiaditi),
+ * in mezzo una rampa lineare per il bordo morbido. Misurato sulle foto di prova: velature 8–31, capi 32–247.
+ */
+export function hardenAlpha(d: Uint8ClampedArray, lo = 24, hi = 128) {
+  const lut = new Uint8ClampedArray(256)
+  for (let v = 0; v < 256; v++) lut[v] = v <= lo ? 0 : v >= hi ? 255 : ((v - lo) * 255) / (hi - lo)
+  for (let i = 3; i < d.length; i += 4) d[i] = lut[d[i]]
+}
+
+/**
  * Tiene solo i pezzi grandi del ritaglio: il capo, o le due scarpe di un paio. Via i pezzetti staccati
  * che il modello lascia (braccialetti, cuffiette, l'angolo di un altro vestito). Modifica `data` sul posto.
  * Lavora su una griglia di circa 256 celle per lato: costa pochi millisecondi anche a 1280 px.
@@ -230,9 +241,9 @@ async function unpad(blob: Blob, box: { x: number; y: number; w: number; h: numb
  * Ritaglio a piena dimensione: `input` è la foto passata all'AI, `canvas` il ritaglio trasparente della stessa misura
  * (allineati pixel per pixel: servono all'editor Refine per ripristinare le parti tolte per errore).
  */
-export async function cutOutRaw(file: Blob | HTMLCanvasElement, onStage: (s: Stage) => void): Promise<{ input: Blob; canvas: HTMLCanvasElement }> {
+export async function cutOutRaw(file: Blob | HTMLCanvasElement, onStage: (s: Stage) => void, harden = true): Promise<{ input: Blob; canvas: HTMLCanvasElement }> {
   const mark = (name: string, t: number) => performance.measure(`fitout:cutout.${name}`, { start: t, end: performance.now() })
-  if (hasNativeCutout) return cutOutNative(file, onStage, mark)
+  if (hasNativeCutout) return cutOutNative(file, onStage, mark, harden)
   let t = performance.now()
   const input = file instanceof Blob ? await resize(file, MAX_INPUT, 'image/jpeg', 0.92) : await canvasToBlob(file, 'image/jpeg', 0.92)
   mark('resize', t)
@@ -251,6 +262,12 @@ export async function cutOutRaw(file: Blob | HTMLCanvasElement, onStage: (s: Sta
     mark('model', t)
     t = performance.now()
     const canvas = await unpad(out, box)
+    if (harden) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      hardenAlpha(img.data)
+      ctx.putImageData(img, 0, 0)
+    }
     mark('unpad', t)
     return { input, canvas }
   } finally {
@@ -263,7 +280,7 @@ export async function cutOutRaw(file: Blob | HTMLCanvasElement, onStage: (s: Sta
  * per il plugin, la maschera applicata direttamente alla misura della foto (niente quadrato → PNG → di nuovo foto).
  * `canvas` è il ritaglio pronto per trimCanvas.
  */
-async function cutOutNative(file: Blob | HTMLCanvasElement, onStage: (s: Stage) => void, mark: (name: string, t: number) => void) {
+async function cutOutNative(file: Blob | HTMLCanvasElement, onStage: (s: Stage) => void, mark: (name: string, t: number) => void, harden: boolean) {
   let t = performance.now()
   const photo = file instanceof Blob ? await loadPhoto(file) : file
   const { width: w, height: h } = photo
@@ -307,6 +324,7 @@ async function cutOutNative(file: Blob | HTMLCanvasElement, onStage: (s: Stage) 
   const d = img.data
   // il plugin mette la maschera nel canale alfa (la foto è opaca)
   for (let i = 3; i < d.length; i += 4) d[i] = alpha[i]
+  if (harden) hardenAlpha(d)
   const out = document.createElement('canvas')
   out.width = w
   out.height = h
@@ -315,9 +333,9 @@ async function cutOutNative(file: Blob | HTMLCanvasElement, onStage: (s: Stage) 
   return { input: await input, canvas: out }
 }
 
-/** Ritaglia il capo dalla foto e taglia i bordi vuoti. */
-export async function cutOut(file: Blob | HTMLCanvasElement, onStage: (s: Stage) => void, maxStored = MAX_STORED) {
-  const { canvas } = await cutOutRaw(file, onStage)
+/** Ritaglia il capo dalla foto e taglia i bordi vuoti. `harden`: maschera netta (no per le persone: capelli). */
+export async function cutOut(file: Blob | HTMLCanvasElement, onStage: (s: Stage) => void, maxStored = MAX_STORED, harden = true) {
+  const { canvas } = await cutOutRaw(file, onStage, harden)
   return trimCanvas(canvas, maxStored, true)
 }
 

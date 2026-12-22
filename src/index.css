@@ -1570,3 +1570,4 @@ p { text-wrap: pretty; }
   box-shadow: var(--e1);
 }
 .preview.scanning img { filter: saturate(0.85); }
+.refine-mode { align-self: flex-start; }

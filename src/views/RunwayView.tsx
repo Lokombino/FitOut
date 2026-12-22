@@ -25,7 +25,7 @@ async function prepareLook(file: Blob, onLabel: (s: string, percent?: number) =>
   // una sola decodifica: la correzione e il ritaglio lavorano sullo stesso canvas
   const photo = await loadPhoto(file)
   autoCorrectCanvas(photo)
-  return cutOut(photo, (s) => (s.kind === 'download' ? onLabel('Downloading the cutout model', s.percent) : onLabel('Cutting out…')), 1400)
+  return cutOut(photo, (s) => (s.kind === 'download' ? onLabel('Downloading the cutout model', s.percent) : onLabel('Cutting out…')), 1400, false)
 }
 
 export function RunwayView({ looks, switcher, onSave, onDelete }: Props) {
