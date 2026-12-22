@@ -38,6 +38,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      # il runner ha poco disco: tolgo strumenti preinstallati inutili qui, sennò l'immagine Android non ci sta
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/lib/android/sdk/ndk
+          df -h /
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
