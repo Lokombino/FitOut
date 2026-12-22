@@ -13,4 +13,9 @@ for i in $(seq 1 60); do
 done
 echo "devtools socket: $SOCK"
 adb forward tcp:9222 "localabstract:$SOCK"
-node tests/android/webview.mjs
+mkdir -p test-results
+if ! node tests/android/webview.mjs; then
+  echo "---- logcat (WebView, crash, memoria) ----"
+  adb logcat -d | grep -iE "chromium|webview|crash|fatal|lowmemory|lmkd|killing|OutOfMemory" | tail -120 | tee test-results/logcat.txt
+  exit 1
+fi

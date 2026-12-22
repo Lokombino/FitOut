@@ -37,8 +37,15 @@ ws.onmessage = (ev) => {
     pageErrors.push(msg.params.exceptionDetails?.exception?.description ?? msg.params.exceptionDetails?.text)
   }
 }
+let closed = null
+ws.onclose = (ev) => {
+  closed = `WebView disconnessa (code ${ev.code}): la pagina è andata in crash o è stata chiusa`
+  for (const [, res] of pending) res({ error: { message: closed } })
+  pending.clear()
+}
 const send = (method, params = {}) =>
   new Promise((res) => {
+    if (closed) return res({ error: { message: closed } })
     const id = ++seq
     pending.set(id, res)
     ws.send(JSON.stringify({ id, method, params }))
@@ -47,6 +54,7 @@ const send = (method, params = {}) =>
 /** Esegue JS nella pagina e restituisce il valore (aspetta le promesse). */
 async function evaluate(expression) {
   const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+  if (r.error) throw new Error(r.error.message)
   if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? 'evaluate failed')
   return r.result?.result?.value
 }
