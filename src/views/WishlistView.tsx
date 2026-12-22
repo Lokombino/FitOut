@@ -38,7 +38,7 @@ export function WishlistView({ wishes, wardrobe, switcher, onAdd, onUpdate, onDe
 
   return (
     <section className="view">
-      <PageHead scene="hills" title="Wishlist" sub="Wait two weeks before you buy">
+      <PageHead title="Wishlist" sub="Wait two weeks before you buy">
         {switcher}
         <div className="page-head-actions">
           <button className="icon-btn dark" onClick={onAdd} aria-label="Add">

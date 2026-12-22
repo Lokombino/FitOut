@@ -20,7 +20,7 @@ export function FavoritesView({ outfits, categories, itemsById, onOpen, onPlan, 
   const shown = outfits.filter((o) => matches(o, filter, itemsById, categories))
   return (
     <section className="view">
-      <PageHead scene="sun" title="Looks" sub={outfits.length === 1 ? '1 saved look' : `${outfits.length} saved looks`}>
+      <PageHead title="Looks" sub={outfits.length === 1 ? '1 saved look' : `${outfits.length} saved looks`}>
         {switcher}
       </PageHead>
       <div className="scroll">

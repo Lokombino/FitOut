@@ -14,16 +14,16 @@ interface Props {
 
 /** ogni stile ha la sua tessera: sfondo e testo dalla palette atelier */
 const MOOD: Record<string, [string, string]> = {
-  Casual: ['#ebd9d2', '#2b2130'],
-  'Smart casual': ['#c9d0c4', '#2b2130'],
-  Elegant: ['#2b2130', '#f3f1ee'],
-  Work: ['#6b4462', '#f3f1ee'],
-  Party: ['#a94b57', '#f3f1ee'],
-  Date: ['#7a2e3a', '#f3f1ee'],
-  Cozy: ['#e4cfa9', '#2b2130'],
-  Sporty: ['#8c9a87', '#f3f1ee'],
-  Travel: ['#ddd3c8', '#2b2130'],
-  Beach: ['#efe0c4', '#2b2130'],
+  Casual: ['#ebc3be', '#1f3b2d'],
+  'Smart casual': ['#a9b79e', '#1f3b2d'],
+  Elegant: ['#1f3b2d', '#f2eadb'],
+  Work: ['#2f5240', '#f2eadb'],
+  Party: ['#b4532c', '#fbf7ef'],
+  Date: ['#8a3b1f', '#fbf7ef'],
+  Cozy: ['#e8d49a', '#1f3b2d'],
+  Sporty: ['#2a4d8f', '#fbf7ef'],
+  Travel: ['#d9cdb8', '#1f3b2d'],
+  Beach: ['#cfe0d8', '#1f3b2d'],
 }
 
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])

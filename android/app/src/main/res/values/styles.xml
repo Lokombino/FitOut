@@ -19,6 +19,6 @@
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <!-- Android 12+: stesso blu delle ante della schermata di apertura -->
-        <item name="windowSplashScreenBackground">#6B4462</item>
+        <item name="windowSplashScreenBackground">#1F3B2D</item>
     </style>
 </resources>

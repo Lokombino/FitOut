@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'FitOut',
         description: 'Your wardrobe, matched with a swipe',
         lang: 'en',
-        theme_color: '#F3F1EE',
-        background_color: '#F3F1EE',
+        theme_color: '#F2EADB',
+        background_color: '#F2EADB',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

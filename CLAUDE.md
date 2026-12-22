@@ -21,17 +21,18 @@ La release (APK firmato) parte solo se entrambi passano.
 ## Design
 
 Per ogni modifica all'interfaccia usa la skill `frontend-design` e controlla il risultato con screenshot.
-Sistema "atelier": Fraunces Variable morbida (`--serif`, `'SOFT' 100`) per titoli e tessere, Figtree per l'interfaccia.
-Niente etichette in maiuscolo, niente elenchi uniti da " · ".
-L'elemento memorabile è la copertina della home: il nome di lei gigante e il capo scelto ritagliato davanti, con ombra.
-Profondità con ombre morbide color melanzana (`--e1`, `--e2`, `--lift` per i capi). Le intestazioni delle schede usano
-le illustrazioni in `src/assets/art/<scena>.webp` (generate con `npm run illustrate`, Nano Banana, chiave in
-`~/.fitout-keys/gemini.txt`); se manca un file resta la scena SVG di `PosterArt.tsx`.
+Direzione: moda editoriale (riferimenti della persona: AURA, Afterclash). Titoli in Bricolage Grotesque pesante e in
+maiuscolo (`--display`), una riga di contrappunto in Fraunces corsivo, Figtree per l'interfaccia.
+La copertina della home è l'elemento memorabile: il nome di lei gigante e il capo scelto ritagliato davanti, con ombra;
+sotto, la fascia che scorre (`Ticker`). Le schede hanno intestazioni solo tipografiche (`PageHead`); i capi stanno su un
+fondo tinto col loro colore. Profondità con ombre morbide (`--e1`, `--e2`, `--lift`).
+Nano Banana (`npm run illustrate`, chiave in `~/.fitout-keys/gemini.txt`) costa soldi della persona:
+mai generare senza averle detto prima quante immagini e quanto costano. Le prove fatte sono in `design/nano-banana/`.
 
 ## Scelte da rispettare
 
 - Pulsanti, fogli e card smussati (card con foto, nome, tipo, pallino colore); icone lucide monocromatiche, niente emoji.
-- Palette: porcellana #F3F1EE, melanzana #2B2130, prugna #6B4462, champagne #C8A574, cipria #EBD9D2, salvia #8C9A87, palissandro #A94B57.
+- Palette: crema #F2EADB, foresta #1F3B2D, salvia #A9B79E, terracotta #B4532C, rosa #EBC3BE, burro #E8D49A.
 - Ritaglio: @imgly/background-removal, `isnet_quint8`, foto in un quadrato, input max 1280 px, niente Web Worker/WebGPU (nella build fallivano).
   Nell'app Android lo stesso modello gira nativo con ONNX Runtime (`CutoutPlugin.java`, 4 thread, stessa pre/post-elaborazione
   della libreria): la WebView non ha il multi-thread WebAssembly e lì il modello impiegava ~56 s, nativo ~9 s (Redmi Note 13).

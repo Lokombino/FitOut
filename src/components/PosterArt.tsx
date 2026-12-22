@@ -5,14 +5,14 @@ import type { Forecast } from '../weather'
 export type Scene = 'sun' | 'moon' | 'rain' | 'cloud' | 'orbit' | 'hills' | 'rail'
 
 const C = {
-  petrol: '#6b4462', // prugna
-  deep: '#4a2f45',
-  night: '#2b2130', // melanzana
-  sun: '#c8a574', // champagne
-  red: '#a94b57', // palissandro
-  sage: '#8c9a87',
-  paper: '#f3f1ee', // porcellana
-  blush: '#ebd9d2',
+  petrol: '#a9b79e', // salvia
+  deep: '#2f5240',
+  night: '#1f3b2d', // foresta
+  sun: '#b4532c', // terracotta
+  red: '#ebc3be', // rosa
+  sage: '#e8d49a', // burro
+  paper: '#f2eadb', // crema
+  blush: '#fbf7ef',
 }
 
 /** Colore di fondo di ogni scena: l'intestazione lo continua sotto l'illustrazione. */

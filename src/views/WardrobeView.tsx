@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus } from 'lucide-react'
 import { typeById } from '../taxonomy'
 import { colorName } from '../color'
@@ -7,7 +7,6 @@ import { blobUrl } from '../image'
 import { Sheet } from '../components/Sheet'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { PageHead } from '../components/PageHead'
-import type { Scene } from '../components/PosterArt'
 
 interface Props {
   section: Section
@@ -30,7 +29,6 @@ const PLACEHOLDER: Record<Section, string> = {
 }
 
 const TITLE: Record<Section, string> = { armadio: 'Wardrobe', sport: 'Sport', portagioie: 'Jewelry' }
-const SCENE: Record<Section, Scene> = { armadio: 'rail', sport: 'orbit', portagioie: 'moon' }
 
 function pieces(categories: Category[], items: Map<string, Item[]>) {
   const n = categories.reduce((s, c) => s + (items.get(c.id)?.length ?? 0), 0)
@@ -50,7 +48,7 @@ export function WardrobeView(p: Props) {
 
   return (
     <section className="view wardrobe-view">
-      <PageHead scene={SCENE[p.section]} title={TITLE[p.section]} sub={pieces(p.categories, p.itemsByCategory)}>
+      <PageHead title={TITLE[p.section]} sub={pieces(p.categories, p.itemsByCategory)}>
         {p.switcher}
       </PageHead>
 
@@ -99,7 +97,7 @@ export function WardrobeView(p: Props) {
                   const sub = it.name ? (type ?? c.name) : it.color ? colorName(it.color) : ''
                   return (
                     <button key={it.id} className="card" onClick={() => p.onOpenItem(it)}>
-                      <span className="card-photo">
+                      <span className="card-photo" style={it.color ? ({ '--tint': it.color } as CSSProperties) : undefined}>
                         <img src={blobUrl(it.image)} alt={title} />
                       </span>
                       <span className="card-info">

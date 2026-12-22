@@ -31,7 +31,7 @@ export function RunwayView({ looks, switcher, onSave, onDelete }: Props) {
 
   return (
     <section className="view">
-      <PageHead scene="orbit" title="Runway" sub="Photos of you wearing them">
+      <PageHead title="Runway" sub="Photos of you wearing them">
         {switcher}
         <div className="page-head-actions">
           <button className="icon-btn dark" onClick={() => setAdding(true)} aria-label="New look">

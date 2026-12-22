@@ -1,26 +1,29 @@
-/* Palette "atelier": porcellana #F3F1EE, melanzana #2B2130, prugna #6B4462, champagne #C8A574, cipria #EBD9D2, salvia #8C9A87, palissandro #A94B57.
-   Tipografia: Fraunces morbido (asse SOFT) per i titoli, Figtree per l'interfaccia. Profondità: ombre morbide color melanzana. */
+/* Palette "AURA": crema #F2EADB, foresta #1F3B2D, salvia #A9B79E, terracotta #B4532C, rosa #EBC3BE, burro #E8D49A.
+   Tipografia: Bricolage Grotesque pesante in maiuscolo per i titoli, Fraunces corsivo per la riga di contrappunto, Figtree per l'interfaccia. */
 :root {
-  --lava: #7a2e3a;
-  --red: #a94b57;
-  --papaya: #f3f1ee;
-  --navy: #6b4462;
-  --steel: #8c9a87;
-  --sun: #c8a574;
-  --night: #2b2130;
-  --blush: #ebd9d2;
+  --lava: #8a3b1f;
+  --red: #b4532c;
+  --papaya: #f2eadb;
+  --navy: #1f3b2d;
+  --steel: #a9b79e;
+  --sun: #b4532c;
+  --night: #1f3b2d;
+  --blush: #ebc3be;
+  --butter: #e8d49a;
+  --clay: #b4532c;
 
   --bg: var(--papaya);
-  --paper: #fbfaf8;
+  --paper: #fbf7ef;
   --ink: var(--night);
-  --muted: rgba(43, 33, 48, 0.58);
-  --line: rgba(43, 33, 48, 0.1);
+  --muted: rgba(31, 59, 45, 0.58);
+  --line: rgba(31, 59, 45, 0.1);
   --steel-soft: rgba(140, 154, 135, 0.2);
   /* profondità */
-  --e1: 0 1px 2px rgba(43, 33, 48, 0.05), 0 6px 16px rgba(43, 33, 48, 0.06);
-  --e2: 0 2px 6px rgba(43, 33, 48, 0.06), 0 18px 40px rgba(43, 33, 48, 0.12);
-  --lift: drop-shadow(0 16px 18px rgba(43, 33, 48, 0.18)) drop-shadow(0 3px 4px rgba(43, 33, 48, 0.12));
+  --e1: 0 1px 2px rgba(31, 59, 45, 0.05), 0 6px 16px rgba(31, 59, 45, 0.06);
+  --e2: 0 2px 6px rgba(31, 59, 45, 0.06), 0 18px 40px rgba(31, 59, 45, 0.12);
+  --lift: drop-shadow(0 16px 18px rgba(31, 59, 45, 0.18)) drop-shadow(0 3px 4px rgba(31, 59, 45, 0.12));
   --serif: 'Fraunces Variable', Georgia, serif;
+  --display: 'Bricolage Grotesque Variable', 'Figtree Variable', sans-serif;
   --radius: 14px;
   --radius-sm: 10px;
   --nav-h: 88px;
@@ -524,7 +527,7 @@ main { flex: 1; min-height: 0; min-width: 0; display: flex; }
 .sheet-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(43, 33, 48, 0.35);
+  background: rgba(31, 59, 45, 0.35);
   display: flex;
   align-items: flex-end;
   z-index: 10;
@@ -857,7 +860,7 @@ a.icon-btn { color: var(--ink); }
   right: 44px;
   padding: 3px 7px;
   border-radius: 999px;
-  background: rgba(243, 241, 238, 0.92);
+  background: rgba(242, 234, 219, 0.92);
   width: fit-content;
   max-width: calc(100% - 50px);
   font-size: 12px;
@@ -1041,7 +1044,7 @@ p { text-wrap: pretty; }
   transition: opacity 300ms;
 }
 .hero.full .hero-top { opacity: 0; pointer-events: none; }
-.hero .icon-btn { background: rgba(243, 241, 238, 0.16); color: var(--papaya); }
+.hero .icon-btn { background: rgba(242, 234, 219, 0.16); color: var(--papaya); }
 .hero .icon-btn.accent { color: var(--papaya); }
 .hero .icon-btn.dark { background: var(--sun); color: var(--night); }
 .hero .icon-btn:disabled { opacity: 0.4; }
@@ -1056,7 +1059,7 @@ p { text-wrap: pretty; }
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
-.hero-sub { margin: 8px 0 0; font-size: 14px; color: rgba(243, 241, 238, 0.82); }
+.hero-sub { margin: 8px 0 0; font-size: 14px; color: rgba(242, 234, 219, 0.82); }
 .hero-word { bottom: calc(56px + var(--safe-b)); display: flex; flex-direction: column; gap: 10px; }
 .hero-word span {
   font-size: 118px;
@@ -1065,7 +1068,7 @@ p { text-wrap: pretty; }
   letter-spacing: -0.02em;
   animation: pa-up 900ms 150ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-.hero-word small { font-size: 16px; color: rgba(243, 241, 238, 0.82); animation: pa-twinkle 900ms 500ms both; }
+.hero-word small { font-size: 16px; color: rgba(242, 234, 219, 0.82); animation: pa-twinkle 900ms 500ms both; }
 .hero:not(.full) .hero-word { opacity: 0; transform: translateY(-30px); pointer-events: none; }
 
 /* le fasce entrano una dopo l'altra quando il poster si stringe */
@@ -1117,7 +1120,7 @@ p { text-wrap: pretty; }
 /* a tutto schermo: più grande e allineata a destra, dove c'è il soggetto */
 .hero.full .poster-art { height: 62dvh; transform: translateX(calc(min(50vw, 260px) - 100%)); }
 .hero-title { max-width: 62%; }
-.hero .icon-btn { background: rgba(43, 33, 48, 0.5); }
+.hero .icon-btn { background: rgba(31, 59, 45, 0.5); }
 
 /* ---------- intestazioni poster delle schede ---------- */
 .page-head {
@@ -1139,10 +1142,10 @@ p { text-wrap: pretty; }
   padding: calc(12px + var(--safe-t)) 14px 0;
 }
 .page-head-actions { display: flex; gap: 6px; margin-left: auto; }
-.page-head .icon-btn { background: rgba(43, 33, 48, 0.5); color: var(--papaya); }
+.page-head .icon-btn { background: rgba(31, 59, 45, 0.5); color: var(--papaya); }
 .page-head .icon-btn.dark { background: var(--sun); color: var(--night); }
-.page-head .segment { background: rgba(43, 33, 48, 0.5); }
-.page-head .segment button { color: rgba(243, 241, 238, 0.78); }
+.page-head .segment { background: rgba(31, 59, 45, 0.5); }
+.page-head .segment button { color: rgba(242, 234, 219, 0.78); }
 .page-head .segment button.active { background: var(--papaya); color: var(--navy); }
 .page-head-text { position: absolute; left: 20px; right: 20px; bottom: 16px; }
 .page-title {
@@ -1152,7 +1155,7 @@ p { text-wrap: pretty; }
   line-height: 0.9;
   max-width: 70%;
 }
-.page-head-text p { margin: 6px 0 0; font-size: 14px; color: rgba(243, 241, 238, 0.82); }
+.page-head-text p { margin: 6px 0 0; font-size: 14px; color: rgba(242, 234, 219, 0.82); }
 /* il testo dell'intestazione non copre mai i pulsanti */
 .hero-text, .hero-word, .page-head-text { pointer-events: none; }
 .hero-top, .page-head-top { z-index: 1; }
@@ -1185,17 +1188,17 @@ p { text-wrap: pretty; }
   background: var(--night);
   box-shadow: var(--e2);
 }
-.tabbar button { color: rgba(243, 241, 238, 0.5); }
+.tabbar button { color: rgba(242, 234, 219, 0.5); }
 .tabbar button.active { color: var(--papaya); }
 .tabbar button.active::after { width: 5px; height: 5px; border-radius: 50%; bottom: 9px; background: var(--sun); }
 
 /* superfici sollevate */
 .band, .card, .fav, .look, .plan-add, .search-box, .input { border-color: transparent; }
 .band { border-radius: 24px; box-shadow: var(--e1); }
-.band-empty { box-shadow: none; border: 1.5px dashed rgba(43, 33, 48, 0.16); }
+.band-empty { box-shadow: none; border: 1.5px dashed rgba(31, 59, 45, 0.16); }
 .band-slot img, .card-photo img, .fav img, .look img, .thumb img { filter: var(--lift); }
 .card { border-radius: 18px; overflow: hidden; box-shadow: var(--e1); background: #fff; }
-.card.add { box-shadow: none; border: 1.5px dashed rgba(43, 33, 48, 0.16); background: transparent; }
+.card.add { box-shadow: none; border: 1.5px dashed rgba(31, 59, 45, 0.16); background: transparent; }
 .wardrobe-view .grid .card { border-radius: 18px; }
 .fav { border-radius: 22px; box-shadow: var(--e1); }
 .icon-btn { background: var(--paper); box-shadow: var(--e1); }
@@ -1254,7 +1257,7 @@ p { text-wrap: pretty; }
   object-fit: contain;
   pointer-events: none;
   transform: translate(calc(-50% + var(--tilt-x, 0) * -10px), calc(var(--tilt-y, 0) * -6px));
-  filter: drop-shadow(0 30px 26px rgba(43, 33, 48, 0.3)) drop-shadow(0 6px 8px rgba(43, 33, 48, 0.16));
+  filter: drop-shadow(0 30px 26px rgba(31, 59, 45, 0.3)) drop-shadow(0 6px 8px rgba(31, 59, 45, 0.16));
   transition: height 800ms cubic-bezier(0.65, 0, 0.2, 1), bottom 800ms cubic-bezier(0.65, 0, 0.2, 1), transform 240ms linear;
   animation: ed-piece 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -1269,7 +1272,7 @@ p { text-wrap: pretty; }
   gap: 12px;
   font-size: 13px;
   font-weight: 500;
-  color: rgba(43, 33, 48, 0.66);
+  color: rgba(31, 59, 45, 0.66);
   pointer-events: none;
 }
 .ed-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50%; }
@@ -1311,6 +1314,181 @@ p { text-wrap: pretty; }
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(43, 33, 48, 0.55), rgba(43, 33, 48, 0) 65%);
+  background: linear-gradient(90deg, rgba(31, 59, 45, 0.55), rgba(31, 59, 45, 0) 65%);
   pointer-events: none;
 }
+
+/* ================= AURA: tipografia enorme in maiuscolo, crema e foresta, capi su fondi colorati ================= */
+.page-title, .ed-word, .cat-head h3, .ob-title, .empty.first h2, .sheet-head h2, .day-title, .ed-logo {
+  font-family: var(--display);
+  font-variation-settings: normal;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+}
+
+/* copertina della home */
+.hero.editorial {
+  height: calc(410px + var(--safe-t));
+  margin-bottom: 0;
+  border-radius: 0;
+  color: var(--night);
+  background: radial-gradient(70% 60% at 50% 58%, #fbf5ea 0%, transparent 70%), var(--papaya);
+}
+.hero.editorial.full { height: 100dvh; }
+.hero.editorial .hero-top { justify-content: flex-end; align-items: center; padding: calc(10px + var(--safe-t)) 14px 0 20px; }
+.hero.editorial.full .hero-top { opacity: 1; pointer-events: auto; }
+.ed-logo { margin-right: auto; font-size: 22px; letter-spacing: -0.03em; line-height: 1; }
+.hero.editorial .icon-btn { background: transparent; color: var(--night); box-shadow: none; }
+.hero.editorial .icon-btn.dark { background: var(--night); color: var(--papaya); }
+.ed-kicker {
+  position: absolute;
+  left: 22px;
+  top: calc(72px + var(--safe-t));
+  margin: 0;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  line-height: 1.55;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.ed-kicker::after { content: ''; display: block; width: 30px; height: 1.5px; margin-top: 10px; background: currentColor; }
+.ed-word {
+  top: calc(150px + var(--safe-t));
+  font-weight: 800;
+  color: var(--night);
+  line-height: 0.78;
+  letter-spacing: -0.045em;
+}
+.hero.editorial.full .ed-word { top: 38dvh; }
+.hero.editorial.bare .ed-word { top: calc(170px + var(--safe-t)); }
+.ed-piece { bottom: 16px; height: 66%; max-width: 62%; z-index: 1; }
+.hero.editorial.full .ed-piece { height: 62%; bottom: 12dvh; }
+.ed-cta { position: absolute; left: 18px; bottom: 18px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.btn.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: none;
+  background: var(--clay);
+  color: var(--paper);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  box-shadow: var(--e1);
+}
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  color: var(--night);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1.5px;
+}
+.ed-date {
+  position: absolute;
+  right: 22px;
+  bottom: 24px;
+  z-index: 2;
+  margin: 0;
+  padding-bottom: 7px;
+  border-bottom: 1.5px solid currentColor;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  line-height: 1.55;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+/* fascia che scorre */
+.ticker { position: relative; z-index: 19; flex: none; height: 40px; display: flex; align-items: center; overflow: hidden; background: var(--night); color: var(--papaya); }
+.ticker-run {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-left: 18px;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  animation: tk 32s linear infinite;
+}
+.tk-dup { display: contents; }
+.ticker .tk-serif { font-family: var(--serif); font-variation-settings: 'SOFT' 100, 'WONK' 0; font-style: italic; font-weight: 420; font-size: 17px; text-transform: none; }
+.ticker i { font-style: normal; color: var(--blush); }
+@keyframes tk { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ticker-run { animation: none; } }
+.hero.full ~ .ticker { opacity: 0; }
+.outfit-view .home-row { margin-top: 12px; }
+
+/* fasce della home: capi su fondi alternati */
+.band { border-radius: 22px; background: var(--paper); }
+.band:nth-child(3n + 2) { background: color-mix(in oklab, var(--steel) 34%, var(--paper)); }
+.band:nth-child(3n + 3) { background: color-mix(in oklab, var(--blush) 40%, var(--paper)); }
+.band-label { background: var(--night); color: var(--papaya); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
+
+/* intestazioni delle schede: solo tipografia */
+.page-head {
+  height: auto;
+  margin-bottom: 6px;
+  padding: calc(10px + var(--safe-t)) 18px 14px;
+  overflow: visible;
+  border-radius: 0;
+  background: var(--papaya) !important;
+  color: var(--night);
+}
+.page-head-top { padding: 0; }
+.page-head-text { position: static; margin-top: 18px; }
+.page-title { font-size: clamp(54px, 17vw, 84px); line-height: 0.82; overflow-wrap: anywhere; }
+.page-head-text p {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-variation-settings: 'SOFT' 100, 'WONK' 0;
+  font-style: italic;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--night);
+}
+.page-head .segment { background: transparent; box-shadow: inset 0 0 0 1.5px var(--night); }
+.page-head .segment button { color: var(--night); }
+.page-head .segment button.active { background: var(--night); color: var(--papaya); }
+.page-head .icon-btn { background: transparent; color: var(--night); box-shadow: inset 0 0 0 1.5px var(--night); }
+.page-head .icon-btn.dark { background: var(--clay); color: var(--paper); box-shadow: none; }
+
+/* schede dell'armadio: il capo su un fondo tinto col suo colore, come una vetrina */
+.card { border-radius: 16px; background: transparent; box-shadow: none; }
+.card-photo { border-radius: 16px; background: color-mix(in oklab, var(--tint, var(--steel)) 22%, var(--paper)); }
+.card-info { padding: 10px 4px 4px; }
+.card-text > :first-child { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 12.5px; }
+.cat-head h3 { font-size: 30px; line-height: 0.9; }
+
+/* tessere degli stili */
+.chip.mood { border-radius: 6px; box-shadow: none; font-style: italic; font-weight: 600; justify-content: center; align-items: center; min-width: 140px; height: 64px; }
+.chip.mood small { position: absolute; top: 8px; right: 10px; font-style: normal; }
+
+/* resto */
+.tabbar { background: var(--night); }
+.tabbar button.active::after { background: var(--blush); }
+.fab { background: var(--clay); color: var(--paper); }
+.btn.primary { background: var(--night); border-color: var(--night); color: var(--papaya); }
+.ob-title { font-size: 54px; line-height: 0.85; }
+.page-title { font-size: min(84px, calc((min(100vw, 520px) - 36px) * 1.48 / var(--len, 6))); overflow-wrap: normal; }
+.ed-piece { height: 58%; max-width: 46%; bottom: 26px; }
+.btn.cta { padding: 10px 16px; }
+.fav { background: var(--paper); }

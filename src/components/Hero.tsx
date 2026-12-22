@@ -1,33 +1,30 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { artFor } from '../art'
-import { PosterArt, SCENE_BG, type Scene } from './PosterArt'
 
-const HOLD_MS = 1300 // poster a tutto schermo con il nome dell'app
+const HOLD_MS = 1300 // copertina a tutto schermo
 const SHRINK_MS = 800 // diventa l'intestazione della home
 
-const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
-
-function hello(d = new Date()) {
-  const h = d.getHours()
-  return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-}
+const WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long' })
+const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' })
 
 interface Props {
-  scene: Scene
   name: string
   /** apertura: parte a tutto schermo e si stringe */
   intro: boolean
   /** l'apertura aspetta (es. la presentazione del primo avvio è ancora sopra) */
   paused: boolean
   onIntroEnd: () => void
+  /** icone in alto a destra */
   actions: ReactNode
-  /** il capo scelto ora: se c'è, l'intestazione diventa una copertina (nome gigante, capo davanti) */
+  /** il pulsante principale, in basso a sinistra */
+  cta: ReactNode
+  /** il capo scelto ora: sta davanti al nome gigante */
   piece?: { url: string; name: string }
 }
 
-/** Intestazione poster della home: la scena del giorno, il saluto per nome, le azioni. */
-export function Hero({ scene, name, intro, paused, onIntroEnd, actions, piece }: Props) {
+/** Copertina della home, come una rivista di moda: il suo nome enorme, il capo ritagliato davanti. */
+export function Hero({ name, intro, paused, onIntroEnd, actions, cta, piece }: Props) {
   const [full, setFull] = useState(intro)
+  const [now] = useState(() => new Date())
 
   useEffect(() => {
     if (!intro || paused) return
@@ -40,40 +37,31 @@ export function Hero({ scene, name, intro, paused, onIntroEnd, actions, piece }:
     }
   }, [intro, paused, onIntroEnd])
 
-  if (piece) {
-    const word = name || 'FitOut'
-    return (
-      <header className={`hero editorial${full ? ' full' : ''}`} onPointerDown={() => full && !paused && setFull(false)}>
-        <div className="hero-top">
-          <p className="ed-hello">{name ? 'Hey,' : 'Hey there.'}</p>
-          {actions}
-        </div>
-        {/* la parola sta dietro, il capo davanti la copre: come una copertina */}
-        <div className="ed-word" aria-hidden="true" style={{ fontSize: `calc(min(100vw, 520px) * ${(2.15 / Math.max(5, word.length)).toFixed(3)})` }}>
-          {word}
-        </div>
-        <img key={piece.url} className="ed-piece" src={piece.url} alt="" />
-        <div className="ed-foot">
-          <h1 className="visually-hidden">{name ? `Hey, ${name}.` : 'Hey there.'}</h1>
-          <span>{DAY.format(new Date())}</span>
-          <span className="ed-name">{piece.name}</span>
-        </div>
-      </header>
-    )
-  }
-
+  const word = name || 'FitOut'
   return (
-    <header className={`hero${full ? ' full' : ''}`} style={{ background: SCENE_BG[scene] }} onPointerDown={() => full && !paused && setFull(false)}>
-      {artFor(scene) ? <img className="poster-art poster-img" src={artFor(scene)} alt="" /> : <PosterArt scene={scene} className={full ? 'animate' : ''} />}
-      <div className="hero-top">{actions}</div>
-      <div className="hero-word" aria-hidden="true">
-        <span>FitOut</span>
-        <small>{hello()}</small>
+    <header className={`hero editorial${full ? ' full' : ''}${piece ? '' : ' bare'}`} onPointerDown={() => full && !paused && setFull(false)}>
+      <div className="hero-top">
+        <span className="ed-logo" aria-hidden="true">FitOut</span>
+        {actions}
       </div>
-      <div className="hero-text">
-        <h1 className="hero-title">{name ? `Hey, ${name}.` : "Hey there."}</h1>
-        <p className="hero-sub">{DAY.format(new Date())}</p>
+      <h1 className="ed-kicker">
+        {name ? `Hey ${name},` : 'Hey there,'}
+        <br />
+        what are we
+        <br />
+        wearing today?
+      </h1>
+      {/* la parola sta dietro, il capo davanti la copre */}
+      <div className="ed-word" aria-hidden="true" style={{ fontSize: `calc(min(100vw, 520px) * ${(1.42 / Math.max(5, word.length)).toFixed(3)})` }}>
+        {word}
       </div>
+      {piece && <img key={piece.url} className="ed-piece" src={piece.url} alt={piece.name} />}
+      <div className="ed-cta">{cta}</div>
+      <p className="ed-date">
+        {WEEKDAY.format(now)}
+        <br />
+        {DAY.format(now)}
+      </p>
     </header>
   )
 }

@@ -6,7 +6,8 @@ import type { Mode } from '../App'
 import { SwipeBand } from '../components/SwipeBand'
 import { WeatherChip } from '../components/Weather'
 import { Hero } from '../components/Hero'
-import { sceneFor } from '../components/PosterArt'
+import { Ticker } from '../components/Ticker'
+import { skyOf, type Sky } from '../weather'
 import { blobUrl } from '../image'
 
 export type Picks = Record<string, string | null>
@@ -35,6 +36,17 @@ interface Props {
 
 const I = { size: 20, strokeWidth: 1.75 }
 
+const SKY_EN: Record<Sky, string> = {
+  sole: 'and sunny',
+  'poco nuvoloso': 'and partly cloudy',
+  nuvoloso: 'and cloudy',
+  nebbia: 'and foggy',
+  pioviggine: 'and drizzle',
+  pioggia: 'and rain',
+  neve: 'and snow',
+  temporale: 'and storms',
+}
+
 export function OutfitView(p: Props) {
   const total = p.categories.reduce((s, c) => s + (p.itemsByCategory.get(c.id)?.length ?? 0), 0)
   // il primo capo scelto (dall'alto) va in copertina
@@ -51,7 +63,6 @@ export function OutfitView(p: Props) {
   return (
     <section className="view outfit-view">
       <Hero
-        scene={sceneFor(p.forecast)}
         name={p.name}
         intro={p.intro}
         paused={p.introPaused}
@@ -59,13 +70,7 @@ export function OutfitView(p: Props) {
         piece={piece}
         actions={
           <>
-            <button className="icon-btn" onClick={p.onShuffle} disabled={total === 0} aria-label="Random outfit">
-              <Shuffle {...I} />
-            </button>
-            <button className="icon-btn" onClick={p.onPalette} disabled={total === 0} aria-label="Outfit from palette">
-              <Palette {...I} />
-            </button>
-            <button className="icon-btn accent" onClick={p.onSave} disabled={total === 0} aria-label="Save outfit">
+            <button className="icon-btn" onClick={p.onSave} disabled={total === 0} aria-label="Save outfit">
               <Heart {...I} />
             </button>
             <button className="icon-btn dark" onClick={() => p.onAdd(p.categories[0]?.id)} aria-label="Add item">
@@ -73,6 +78,26 @@ export function OutfitView(p: Props) {
             </button>
           </>
         }
+        cta={
+          total === 0 ? null : (
+            <>
+              <button className="btn cta" onClick={p.onShuffle}>
+                <Shuffle size={17} strokeWidth={2} aria-hidden="true" /> Shuffle
+              </button>
+              <button className="link-btn" onClick={p.onPalette}>
+                <Palette size={16} strokeWidth={1.75} aria-hidden="true" /> Match colors
+              </button>
+            </>
+          )
+        }
+      />
+
+      <Ticker
+        items={[
+          p.forecast ? `${Math.round(p.forecast.current.temp)}° ${SKY_EN[skyOf(p.forecast.current.code)]} in ${p.forecast.place.name}` : 'Good taste',
+          p.yearColor ? `Color of the year: ${p.yearColor.name}` : 'Dress the weather',
+          total === 1 ? '1 piece in your wardrobe' : `${total} pieces in your wardrobe`,
+        ]}
       />
 
       <div className="home-row">

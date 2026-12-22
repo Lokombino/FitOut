@@ -7,12 +7,13 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 
 const MODEL = process.env.FITOUT_IMAGE_MODEL || 'gemini-3.1-flash-image'
-const OUT = new URL('../src/assets/art/', import.meta.url)
+const OUT = new URL('../design/nano-banana/', import.meta.url)
 
 const STYLE = `Editorial fashion illustration for a luxury wardrobe app header, gouache and paper-cut texture, soft directional light,
 gentle depth and soft shadows, quiet and elegant, no text, no letters, no logos, no people's faces.
 Strict palette: deep aubergine #2B2130, plum #6B4462, champagne gold #C8A574, blush #EBD9D2, sage #8C9A87, porcelain #F3F1EE, rosewood #A94B57.
-Composition: 4:3, the subject sits in the RIGHT half; the LEFT half is calm, dark plum background so white headline text stays readable.`
+Composition: 4:3, one continuous scene and one continuous background across the whole image (no panels, no split, no borders).
+The subject sits in the right half; the left half is the same background left as quiet negative space, slightly darker, so white headline text stays readable.`
 
 const SCENES = {
   sun: 'A champagne sun setting behind a folding dressing screen, a silk slip dress draped over it, warm late-afternoon light on a plum wall.',
@@ -42,7 +43,7 @@ for (const scene of wanted) {
     }),
   })
   if (!res.ok) {
-    console.error(scene, res.status, (await res.text()).slice(0, 400))
+    console.error(scene, res.status, (await res.text()).slice(0, 3000))
     continue
   }
   const json = await res.json()
