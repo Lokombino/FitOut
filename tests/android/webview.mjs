@@ -19,33 +19,42 @@ async function findPage() {
   throw new Error('pagina FitOut non trovata nella WebView')
 }
 
-const target = await findPage()
-const ws = new WebSocket(target.webSocketDebuggerUrl)
-await new Promise((res, rej) => {
-  ws.onopen = res
-  ws.onerror = rej
-})
+// La prima pagina viene sostituita: l'header COOP (isolamento) fa ricaricare FitOut in un nuovo processo,
+// e il target DevTools cambia. Mi collego, e se la connessione cade all'avvio mi ricollego alla pagina nuova.
+let target, ws
 let seq = 0
 const pending = new Map()
 const pageErrors = []
-ws.onmessage = (ev) => {
-  const msg = JSON.parse(ev.data)
-  if (msg.id && pending.has(msg.id)) {
-    pending.get(msg.id)(msg)
-    pending.delete(msg.id)
-  } else if (msg.method === 'Runtime.consoleAPICalled') {
-    const text = msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ')
-    console.log(`[page ${msg.params.type}] ${text.slice(0, 300)}`)
-  } else if (msg.method === 'Runtime.exceptionThrown') {
-    pageErrors.push(msg.params.exceptionDetails?.exception?.description ?? msg.params.exceptionDetails?.text)
-  }
-}
 let closed = null
-ws.onclose = (ev) => {
-  closed = `WebView disconnessa (code ${ev.code}): la pagina è andata in crash o è stata chiusa`
-  for (const [, res] of pending) res({ error: { message: closed } })
-  pending.clear()
+
+async function connect() {
+  target = await findPage()
+  ws = new WebSocket(target.webSocketDebuggerUrl)
+  await new Promise((res, rej) => {
+    ws.onopen = res
+    ws.onerror = rej
+  })
+  closed = null
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data)
+    if (msg.id && pending.has(msg.id)) {
+      pending.get(msg.id)(msg)
+      pending.delete(msg.id)
+    } else if (msg.method === 'Runtime.consoleAPICalled') {
+      const text = msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ')
+      console.log(`[page ${msg.params.type}] ${text.slice(0, 300)}`)
+    } else if (msg.method === 'Runtime.exceptionThrown') {
+      pageErrors.push(msg.params.exceptionDetails?.exception?.description ?? msg.params.exceptionDetails?.text)
+    }
+  }
+  ws.onclose = (ev) => {
+    closed = `WebView disconnessa (code ${ev.code}): la pagina è andata in crash o è stata chiusa`
+    for (const [, res] of pending) res({ error: { message: closed } })
+    pending.clear()
+  }
+  await send('Runtime.enable')
 }
+
 const send = (method, params = {}) =>
   new Promise((res) => {
     if (closed) return res({ error: { message: closed } })
@@ -76,8 +85,20 @@ async function waitFor(selector, timeoutMs) {
   throw new Error(`timeout aspettando ${selector}`)
 }
 
-await send('Runtime.enable')
-await waitFor('.tabbar button', 60_000)
+for (let attempt = 1; ; attempt++) {
+  try {
+    await connect()
+    await waitFor('.tabbar button', 60_000)
+    await sleep(3000) // la pagina può ancora essere sostituita subito dopo il primo caricamento
+    if (!(await evaluate('crossOriginIsolated'))) throw new Error('not isolated yet')
+    break
+  } catch (e) {
+    console.log(`avvio, tentativo ${attempt}: ${e.message}`)
+    try { ws?.close() } catch { /* già chiusa */ }
+    if (attempt >= 5) break
+    await sleep(3000)
+  }
+}
 
 const result = { url: target.url }
 result.userAgent = await evaluate('navigator.userAgent')
