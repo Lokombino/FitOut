@@ -1,5 +1,6 @@
 package app.fitout.wardrobe;
 
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -34,7 +35,41 @@ public class MainActivity extends BridgeActivity {
                     }
                     return res;
                 }
+
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    super.onPageFinished(view, url);
+                    clearStaleServiceWorker(view);
+                }
             }
+        );
+    }
+
+    /**
+     * Le versioni fino alla 1.0.3 registravano un service worker che, dopo un aggiornamento dell'APK,
+     * continuava a servire il codice vecchio dalla sua cache. Una volta per versione lo togliamo
+     * (con la sua cache del codice, non i dati né i modelli) e ricarichiamo la pagina dai file dell'APK.
+     */
+    private void clearStaleServiceWorker(WebView view) {
+        SharedPreferences prefs = getSharedPreferences("fitout", MODE_PRIVATE);
+        long version;
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
+        } catch (Exception e) {
+            return;
+        }
+        if (prefs.getLong("swClearedFor", -1) == version) return;
+        prefs.edit().putLong("swClearedFor", version).apply();
+        view.evaluateJavascript(
+            "(async () => {" +
+            "  if (!navigator.serviceWorker) return;" +
+            "  const regs = await navigator.serviceWorker.getRegistrations();" +
+            "  if (!regs.length) return;" +
+            "  await Promise.all(regs.map((r) => r.unregister()));" +
+            "  for (const k of await caches.keys()) if (k.startsWith('workbox-precache')) await caches.delete(k);" +
+            "  location.reload();" +
+            "})()",
+            null
         );
     }
 }

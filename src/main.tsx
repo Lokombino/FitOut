@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/instrument-sans/standard.css'
 import './index.css'
+import { Capacitor } from '@capacitor/core'
 import './back'
 import App from './App.tsx'
 
@@ -10,3 +11,13 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// service worker solo sul web. Nell'app i file sono già nell'APK e il service worker,
+// dopo un aggiornamento, continuava a servire la versione vecchia.
+if ('serviceWorker' in navigator) {
+  if (Capacitor.isNativePlatform()) {
+    void navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => void r.unregister()))
+  } else {
+    window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js'))
+  }
+}
