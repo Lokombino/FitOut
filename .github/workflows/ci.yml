@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+env:
+  # onnxruntime-node (arriva con transformers.js, l'app non lo usa) scarica file extra da Microsoft
+  # all'installazione: un timeout di quella rete faceva fallire la CI
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 jobs:
   # typecheck + lint + test end-to-end (telefono simulato) con budget di tempo
   check:
