@@ -1,4 +1,5 @@
 import { UpdateBar } from './components/UpdateBar'
+import { Opening } from './components/Opening'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Heart, LayoutGrid, Plus, Shirt } from 'lucide-react'
 import * as db from './db'
@@ -73,6 +74,12 @@ export default function App() {
   const [forecast, setForecast] = useState<Forecast | null>(cachedForecast)
   const [weatherError, setWeatherError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  // apertura una volta per avvio
+  const [opening, setOpening] = useState(() => !sessionStorage.getItem('fitout.opened'))
+  const endOpening = useCallback(() => {
+    sessionStorage.setItem('fitout.opened', '1')
+    setOpening(false)
+  }, [])
   const [picks, setPicks] = useState<Picks>(() => readJson(PICKS_KEY, {}))
   const [mode, setMode] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) === 'sport' ? 'sport' : 'armadio'))
   const [wardSeg, setWardSeg] = useState<Section>(mode)
@@ -630,6 +637,7 @@ export default function App() {
       )}
 
       <UpdateBar />
+      {opening && <Opening onDone={endOpening} />}
       {toast && (
         <div className="toast" role="status" aria-live="polite">
           {toast}
