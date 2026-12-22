@@ -23,8 +23,8 @@ La release (APK firmato) parte solo se entrambi passano.
 Per ogni modifica all'interfaccia usa la skill `frontend-design` e controlla il risultato con screenshot.
 Direzione: moda editoriale (riferimenti della persona: AURA, Afterclash). Titoli in Bricolage Grotesque pesante e in
 maiuscolo (`--display`), una riga di contrappunto in Fraunces corsivo, Figtree per l'interfaccia.
-La copertina della home è l'elemento memorabile: il nome di lei gigante e il capo scelto ritagliato davanti, con ombra;
-sotto, la fascia che scorre (`Ticker`). Le schede hanno intestazioni solo tipografiche (`PageHead`); i capi stanno su un
+La copertina della home è l'elemento memorabile: il nome di lei gigante e il capo scelto ritagliato davanti, con ombra.
+Niente colore Pantone dell'anno, niente fascia che scorre, niente conteggio dei capi (tolti su richiesta). Le schede hanno intestazioni solo tipografiche (`PageHead`); i capi stanno su un
 fondo tinto col loro colore. Profondità con ombre morbide (`--e1`, `--e2`, `--lift`).
 Nano Banana (`npm run illustrate`, chiave in `~/.fitout-keys/gemini.txt`) costa soldi della persona:
 mai generare senza averle detto prima quante immagini e quanto costano. Le prove fatte sono in `design/nano-banana/`.

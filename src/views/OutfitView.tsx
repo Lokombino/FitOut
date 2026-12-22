@@ -1,13 +1,10 @@
 import { Heart, Palette, Plus, Shuffle } from 'lucide-react'
 import type { Category, Item } from '../db'
-import type { YearColor } from '../pantone'
 import type { Forecast } from '../weather'
 import type { Mode } from '../App'
 import { SwipeBand } from '../components/SwipeBand'
 import { WeatherChip } from '../components/Weather'
 import { Hero } from '../components/Hero'
-import { Ticker } from '../components/Ticker'
-import { skyOf, type Sky } from '../weather'
 import { blobUrl } from '../image'
 
 export type Picks = Record<string, string | null>
@@ -21,8 +18,6 @@ interface Props {
   onSave: () => void
   onAdd: (categoryId: string) => void
   onOpenItem: (item: Item) => void
-  yearColor?: YearColor
-  onOpenYearColor: () => void
   forecast: Forecast | null
   onOpenWeather: () => void
   mode: Mode
@@ -35,17 +30,6 @@ interface Props {
 }
 
 const I = { size: 20, strokeWidth: 1.75 }
-
-const SKY_EN: Record<Sky, string> = {
-  sole: 'and sunny',
-  'poco nuvoloso': 'and partly cloudy',
-  nuvoloso: 'and cloudy',
-  nebbia: 'and foggy',
-  pioviggine: 'and drizzle',
-  pioggia: 'and rain',
-  neve: 'and snow',
-  temporale: 'and storms',
-}
 
 export function OutfitView(p: Props) {
   const total = p.categories.reduce((s, c) => s + (p.itemsByCategory.get(c.id)?.length ?? 0), 0)
@@ -92,22 +76,9 @@ export function OutfitView(p: Props) {
         }
       />
 
-      <Ticker
-        items={[
-          p.forecast ? `${Math.round(p.forecast.current.temp)}° ${SKY_EN[skyOf(p.forecast.current.code)]} in ${p.forecast.place.name}` : 'Good taste',
-          p.yearColor ? `Color of the year: ${p.yearColor.name}` : 'Dress the weather',
-          total === 1 ? '1 piece in your wardrobe' : `${total} pieces in your wardrobe`,
-        ]}
-      />
 
       <div className="home-row">
         <WeatherChip forecast={p.forecast} onClick={p.onOpenWeather} />
-        {p.yearColor && (
-          <button className="chip-btn" onClick={p.onOpenYearColor} aria-label={`Color of the year: ${p.yearColor.name}`}>
-            <span className="year-dot" style={{ background: p.yearColor.hex }} />
-            <span>{p.yearColor.year}</span>
-          </button>
-        )}
         <div className="segment mini">
           <button className={p.mode === 'armadio' ? 'active' : ''} onClick={() => p.onMode('armadio')}>
             Everyday

@@ -4,7 +4,6 @@ import { PALETTES } from '../outfit'
 import { Sheet } from './Sheet'
 
 interface Props {
-  yearColor?: { name: string; hex: string }
   onPick: (colors: string[]) => void
   onClose: () => void
 }
@@ -19,12 +18,9 @@ function Strip({ colors }: { colors: string[] }) {
   )
 }
 
-export function PaletteSheet({ yearColor, onPick, onClose }: Props) {
+export function PaletteSheet({ onPick, onClose }: Props) {
   const [custom, setCustom] = useState<string[]>(['#0e4a4f', '#efe9df'])
-  const list = [
-    ...(yearColor ? [{ name: yearColor.name, colors: [yearColor.hex, '#f7f6f2', '#1f2a44'] }] : []),
-    ...PALETTES,
-  ]
+  const list = PALETTES
   const pick = (colors: string[]) => {
     onPick(colors)
     onClose()

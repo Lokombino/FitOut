@@ -5,7 +5,6 @@ import { CalendarDays, Heart, LayoutGrid, Plus, Shirt } from 'lucide-react'
 import * as db from './db'
 import { sectionOf, type Category, type Item, type Look, type Outfit, type Plan, type Section } from './db'
 import { extractPalette, guessMetal } from './color'
-import { currentColor, knownColors, refreshColors } from './pantone'
 import {
   cachedForecast, dayOf, fetchForecast, isoDate, isStale, locate, savedPlace, setPlace, type Forecast, type Place,
 } from './weather'
@@ -18,7 +17,6 @@ import { RunwayView } from './views/RunwayView'
 import { typeById } from './taxonomy'
 import type { Adjust } from './image'
 import { ItemSheet } from './components/ItemSheet'
-import { PantoneSheet } from './components/PantoneSheet'
 import { WeatherSheet } from './components/Weather'
 import { OutfitPicker, type Draft } from './components/Pickers'
 import { OutfitSheet } from './components/OutfitSheet'
@@ -67,10 +65,9 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('outfit')
   const [adding, setAdding] = useState<{ section: Section; categoryId?: string } | null>(null)
   const [openItemId, setOpenItemId] = useState<string | null>(null)
-  const [sheet, setSheet] = useState<'year' | 'weather' | 'palette' | null>(null)
+  const [sheet, setSheet] = useState<'weather' | 'palette' | null>(null)
   const [choosingDate, setChoosingDate] = useState<string | null>(null)
   const [pendingOutfit, setPendingOutfit] = useState<Outfit | null>(null)
-  const [yearColors, setYearColors] = useState(knownColors)
   const [forecast, setForecast] = useState<Forecast | null>(cachedForecast)
   const [weatherError, setWeatherError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -138,7 +135,6 @@ export default function App() {
       for (const it of missing) await db.putItem(await withColors(it, jewelCats.has(it.categoryId)))
       if (missing.length) await reload()
     })()
-    void refreshColors().then(setYearColors)
     void navigator.storage?.persist?.()
 
     if (isStale(cachedForecast())) void loadWeather()
@@ -161,7 +157,6 @@ export default function App() {
   }, [toast])
 
   // ---------- dati derivati ----------
-  const yearColor = currentColor(yearColors)
   const today = isoDate()
   const todayWeather = dayOf(forecast, today)
 
@@ -437,8 +432,6 @@ export default function App() {
             onSave={saveOutfit}
             onAdd={(cid) => setAdding({ section: mode, categoryId: cid })}
             onOpenItem={(it) => setOpenItemId(it.id)}
-            yearColor={yearColor}
-            onOpenYearColor={() => setSheet('year')}
             forecast={forecast}
             onOpenWeather={() => setSheet('weather')}
             onPalette={() => setSheet('palette')}
@@ -539,19 +532,6 @@ export default function App() {
         />
       )}
 
-      {sheet === 'year' && yearColor && (
-        <PantoneSheet
-          color={yearColor}
-          history={yearColors}
-          wardrobe={wardrobe}
-          jewelry={jewelry}
-          onClose={() => setSheet(null)}
-          onOpenItem={(it) => {
-            setSheet(null)
-            setOpenItemId(it.id)
-          }}
-        />
-      )}
 
       {sheet === 'weather' && (
         <WeatherSheet
@@ -575,7 +555,7 @@ export default function App() {
       )}
 
       {sheet === 'palette' && (
-        <PaletteSheet yearColor={yearColor} onPick={(colors) => shuffle(colors)} onClose={() => setSheet(null)} />
+        <PaletteSheet onPick={(colors) => shuffle(colors)} onClose={() => setSheet(null)} />
       )}
 
       {addingWish && <AddItemSheet section="armadio" title="New draft" onSave={addWish} onClose={() => setAddingWish(false)} />}
@@ -625,7 +605,6 @@ export default function App() {
           categories={categories}
           wardrobe={wardrobe}
           jewelry={jewelry}
-          yearColor={yearColor?.hex}
           onClose={() => setOpenItemId(null)}
           onUpdate={updateItem}
           onDelete={() => {

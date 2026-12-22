@@ -30,11 +30,6 @@ const PLACEHOLDER: Record<Section, string> = {
 
 const TITLE: Record<Section, string> = { armadio: 'Wardrobe', sport: 'Sport', portagioie: 'Jewelry' }
 
-function pieces(categories: Category[], items: Map<string, Item[]>) {
-  const n = categories.reduce((s, c) => s + (items.get(c.id)?.length ?? 0), 0)
-  return n === 1 ? '1 piece' : `${n} pieces`
-}
-
 export function WardrobeView(p: Props) {
   const [editCat, setEditCat] = useState<Category | null>(null)
   const [newCat, setNewCat] = useState<string | null>(null)
@@ -48,7 +43,7 @@ export function WardrobeView(p: Props) {
 
   return (
     <section className="view wardrobe-view">
-      <PageHead title={TITLE[p.section]} sub={pieces(p.categories, p.itemsByCategory)}>
+      <PageHead title={TITLE[p.section]}>
         {p.switcher}
       </PageHead>
 

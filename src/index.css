@@ -131,7 +131,6 @@ main { flex: 1; min-height: 0; min-width: 0; display: flex; }
 .chip-btn.on { background: var(--navy); color: var(--papaya); }
 .chip-btn.alert { color: var(--red); }
 .alert-dot { position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: var(--radius); background: var(--red); }
-.year-dot { width: 18px; height: 18px; border-radius: var(--radius); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
@@ -423,17 +422,6 @@ main { flex: 1; min-height: 0; min-width: 0; display: flex; }
 
 /* ---------- colori ---------- */
 
-.pantone-hero {
-  height: 160px;
-  border-radius: var(--radius);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
-}
-.pantone-name { font-family: var(--serif); font-variation-settings: 'SOFT' 100, 'WONK' 0; font-weight: 500; font-size: 30px; }
-.pantone-code { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0.8; }
 
 .history { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .history-item { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
@@ -722,7 +710,7 @@ select.input { appearance: none; -webkit-appearance: none; }
 .palette-row.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .palette-pct { font-variant-numeric: tabular-nums; color: var(--muted); }
 .sq { width: 22px; height: 22px; border: 1px solid var(--line); }
-.swatch-dot, .metal-dot, .year-dot, .pick-dot, .chip-dot { border-radius: 50%; }
+.swatch-dot, .metal-dot, .pick-dot, .chip-dot { border-radius: 50%; }
 .history-chip { border-radius: var(--radius-sm); }
 
 /* palette per outfit */
@@ -1414,27 +1402,6 @@ p { text-wrap: pretty; }
   pointer-events: none;
 }
 
-/* fascia che scorre */
-.ticker { position: relative; z-index: 19; flex: none; height: 40px; display: flex; align-items: center; overflow: hidden; background: var(--night); color: var(--papaya); }
-.ticker-run {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding-left: 18px;
-  white-space: nowrap;
-  font-family: var(--display);
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: uppercase;
-  animation: tk 32s linear infinite;
-}
-.tk-dup { display: contents; }
-.ticker .tk-serif { font-family: var(--serif); font-variation-settings: 'SOFT' 100, 'WONK' 0; font-style: italic; font-weight: 420; font-size: 17px; text-transform: none; }
-.ticker i { font-style: normal; color: var(--blush); }
-@keyframes tk { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .ticker-run { animation: none; } }
-.hero.full ~ .ticker { opacity: 0; }
 .outfit-view .home-row { margin-top: 12px; }
 
 /* fasce della home: capi su fondi alternati */

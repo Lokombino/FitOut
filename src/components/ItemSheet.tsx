@@ -16,7 +16,6 @@ interface Props {
   categories: Category[]
   wardrobe: Item[]
   jewelry: Item[]
-  yearColor?: string
   onClose: () => void
   onUpdate: (it: Item) => void
   onDelete: () => void
@@ -25,7 +24,7 @@ interface Props {
   onAdjust: (image: Blob, adjust: Adjust) => Promise<void>
 }
 
-export function ItemSheet({ item, categories, wardrobe, jewelry, yearColor, onClose, onUpdate, onDelete, onWear, onOpenItem, onAdjust }: Props) {
+export function ItemSheet({ item, categories, wardrobe, jewelry, onClose, onUpdate, onDelete, onWear, onOpenItem, onAdjust }: Props) {
   const [name, setName] = useState(item.name)
   const [adjusting, setAdjusting] = useState(false)
   const category = categories.find((c) => c.id === item.categoryId)
@@ -143,7 +142,6 @@ export function ItemSheet({ item, categories, wardrobe, jewelry, yearColor, onCl
           {item.color && (
             <ColorAdvice
               hex={item.color}
-              yearColor={yearColor}
               wardrobe={wardrobe}
               jewelry={jewelry}
               excludeId={item.id}

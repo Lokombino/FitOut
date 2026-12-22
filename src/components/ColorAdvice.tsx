@@ -48,7 +48,6 @@ export function MetalBadge({ metal }: { metal: Metal }) {
 
 interface Props {
   hex: string
-  yearColor?: string
   wardrobe: Item[]
   jewelry: Item[]
   excludeId?: string
@@ -56,8 +55,8 @@ interface Props {
 }
 
 /** Abbinamenti con la regola 60·30·10. */
-export function ColorAdvice({ hex, yearColor, wardrobe, jewelry, excludeId, onOpenItem }: Props) {
-  const a = adviseFor(hex, yearColor)
+export function ColorAdvice({ hex, wardrobe, jewelry, excludeId, onOpenItem }: Props) {
+  const a = adviseFor(hex)
   // niente capi della stessa categoria (una t-shirt non si abbina a un'altra t-shirt)
   const self = wardrobe.find((i) => i.id === excludeId)
   const others = wardrobe.filter((i) => i.id !== excludeId && i.categoryId !== self?.categoryId)

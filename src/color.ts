@@ -257,9 +257,8 @@ const NEUTRAL_PAIRS: Record<Neutral, { together: string[]; accent: string[] }> =
 
 /**
  * Consigli per un capo di questo colore.
- * @param yearColor colore Pantone dell'anno, proposto come dettaglio quando sta bene.
  */
-export function adviseFor(hex: string, yearColor?: string): Advice {
+export function adviseFor(hex: string): Advice {
   const main = sug(hex)
   const c = hexToLch(hex)
   const neutral = neutralKind(hex)
@@ -267,7 +266,7 @@ export function adviseFor(hex: string, yearColor?: string): Advice {
 
   if (neutral) {
     const p = NEUTRAL_PAIRS[neutral]
-    const accent = uniqueByName([...(yearColor ? [sug(yearColor)] : []), ...p.accent.map(sug)], [main.name]).slice(0, 4)
+    const accent = uniqueByName(p.accent.map(sug), [main.name]).slice(0, 4)
     const together = uniqueByName(p.together.map(sug), [main.name]).slice(0, 4)
     return {
       main, neutral, metals,
@@ -293,8 +292,7 @@ export function adviseFor(hex: string, yearColor?: string): Advice {
   const comp = lchToHex({ L: accL, C: accC, h: rot(c.h, 190) })
   const split1 = lchToHex({ L: accL, C: accC, h: rot(c.h, 155) })
   const split2 = lchToHex({ L: accL, C: accC, h: rot(c.h, 222) })
-  const yearOk = yearColor && colorDistance(yearColor, hex) > 0.12 && !neutralKind(yearColor)
-  const accent = uniqueByName([sug(comp), sug(split1), sug(split2), ...(yearOk ? [sug(yearColor)] : [])], [
+  const accent = uniqueByName([sug(comp), sug(split1), sug(split2)], [
     main.name,
     ...together.map((t) => t.name),
   ]).slice(0, 4)
