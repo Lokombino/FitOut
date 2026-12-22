@@ -19,7 +19,7 @@ export interface NewItem {
 }
 
 type Step =
-  | { step: 'pick' }
+  | { step: 'pick'; error?: string }
   | { step: 'working'; label: string }
   | {
       step: 'review'
@@ -84,8 +84,10 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
         setState((st) => (st.step === 'review' ? { ...st, guesses: g.slice(0, 3) } : st))
         if (!typeTouched.current) setTypeId(g[0] ?? null)
       })
-    } catch {
-      setState({ step: 'pick' })
+    } catch (e) {
+      // la foto non si è potuta leggere: lo dico, invece di tornare in silenzio alla scelta
+      console.error('fitout: photo', e)
+      if (me === run.current) setState({ step: 'pick', error: "This photo couldn't be opened. Try another one." })
     }
   }
 
@@ -119,6 +121,11 @@ export function AddItemSheet({ section, onSave, onClose, title }: Props) {
 
       {state.step === 'pick' && (
         <div className="pick">
+          {state.error && (
+            <p className="error" role="alert">
+              {state.error}
+            </p>
+          )}
           <button className="btn primary big" onClick={() => cameraRef.current?.click()}>
             <Camera size={20} strokeWidth={1.75} /> Take photo
           </button>

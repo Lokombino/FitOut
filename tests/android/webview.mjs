@@ -25,6 +25,7 @@ let target, ws
 let seq = 0
 const pending = new Map()
 const pageErrors = []
+const consoleErrors = []
 let closed = null
 
 async function connect() {
@@ -43,6 +44,7 @@ async function connect() {
     } else if (msg.method === 'Runtime.consoleAPICalled') {
       const text = msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ')
       console.log(`[page ${msg.params.type}] ${text.slice(0, 300)}`)
+      if (msg.params.type === 'error') consoleErrors.push(text.slice(0, 500))
     } else if (msg.method === 'Runtime.exceptionThrown') {
       pageErrors.push(msg.params.exceptionDetails?.exception?.description ?? msg.params.exceptionDetails?.text)
     }
@@ -76,6 +78,9 @@ async function waitFor(selector, timeoutMs) {
   let lastLabel = null
   while (Date.now() - t0 < timeoutMs) {
     if (await evaluate(`!!document.querySelector(${JSON.stringify(selector)})`)) return
+    // l'app è tornata alla scelta della foto con un errore: inutile aspettare
+    const err = await evaluate(`document.querySelector('.pick .error')?.textContent ?? null`)
+    if (err) throw new Error(`l'app ha rifiutato la foto: ${err} (errori: ${consoleErrors.join(' | ') || 'nessuno'})`)
     // fase in corso (es. "Cutting out…", "37%"), per capire dove si ferma
     const label = await evaluate(`document.querySelector('.working p')?.textContent ?? null`)
     if (label !== lastLabel) console.log(`[${Math.round((Date.now() - t0) / 1000)}s] ${label}`)
